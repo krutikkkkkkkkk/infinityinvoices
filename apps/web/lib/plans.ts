@@ -26,6 +26,8 @@ export interface Plan {
   recurringInvoices: boolean
   /** Emailing refund notes to the client. Issuing refund notes is free on every plan. */
   refundEmails: boolean
+  /** Importing pending invoices from another platform's CSV export. */
+  invoiceImport: boolean
 }
 
 export const PLANS: Plan[] = [
@@ -51,6 +53,7 @@ export const PLANS: Plan[] = [
       "Email sending & payment reminders",
       "Recurring invoices",
       "Refund emails",
+      "Import invoices from other apps",
     ],
     limits: {
       invoicesPerMonth: 5,
@@ -64,6 +67,7 @@ export const PLANS: Plan[] = [
     shareLinks: false,
     recurringInvoices: false,
     refundEmails: false,
+    invoiceImport: false,
   },
   {
     id: "pro",
@@ -82,6 +86,7 @@ export const PLANS: Plan[] = [
       "Recurring invoices",
       "Refund emails",
       "Unlimited invoice presets",
+      "Import invoices from other apps",
     ],
     limits: {
       invoicesPerMonth: -1,
@@ -95,6 +100,7 @@ export const PLANS: Plan[] = [
     shareLinks: true,
     recurringInvoices: true,
     refundEmails: true,
+    invoiceImport: true,
   },
 ]
 

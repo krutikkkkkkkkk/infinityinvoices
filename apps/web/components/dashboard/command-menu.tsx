@@ -18,6 +18,7 @@ import {
   PackageIcon,
   Search01Icon,
   Settings01Icon,
+  FileImportIcon,
   Sun01Icon,
   UserMultipleIcon,
 } from "@hugeicons/core-free-icons"
@@ -73,6 +74,7 @@ export function CommandMenu() {
     const base: Item[] = [
       { id: "new-invoice", group: "Create", label: "New invoice", icon: Add01Icon, keywords: "create bill", run: go("/dashboard/documents/new?type=invoice") },
       { id: "new-quote", group: "Create", label: "New quotation", icon: Add01Icon, keywords: "create quote estimate", run: go("/dashboard/documents/new?type=quotation") },
+      { id: "import-invoices", group: "Create", label: "Import invoices", icon: FileImportIcon, keywords: "csv upload migrate zoho quickbooks freshbooks switch", run: go("/dashboard/invoices/import") },
       { id: "dashboard", group: "Go to", label: "Dashboard", icon: Home01Icon, keywords: "home overview", run: go("/dashboard") },
       { id: "invoices", group: "Go to", label: "Invoices", icon: Invoice01Icon, run: go("/dashboard/invoices") },
       { id: "overdue", group: "Go to", label: "Overdue invoices", icon: Invoice01Icon, keywords: "late unpaid chase", run: go("/dashboard/invoices?status=overdue") },

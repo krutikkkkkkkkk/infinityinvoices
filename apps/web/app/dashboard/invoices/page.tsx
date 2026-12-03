@@ -10,7 +10,7 @@ import {
   TableRow,
 } from "@/components/ui/table"
 import { HugeiconsIcon } from "@hugeicons/react"
-import { Files01Icon, InvoiceIcon } from "@hugeicons/core-free-icons"
+import { FileImportIcon, Files01Icon, InvoiceIcon } from "@hugeicons/core-free-icons"
 import Link from "next/link"
 import type { Document } from "@/lib/types"
 import { InvoiceFilters } from "@/components/dashboard/invoice-filters"
@@ -81,12 +81,20 @@ export default async function InvoicesPage({
             {totalCount} invoice{totalCount !== 1 ? "s" : ""} total
           </p>
         </div>
-        <Button asChild>
-          <Link href="/dashboard/documents/new?type=invoice">
-            <HugeiconsIcon icon={Files01Icon} size={16} className="mr-2" />
-            New Invoice
-          </Link>
-        </Button>
+        <div className="flex gap-2">
+          <Button asChild variant="outline">
+            <Link href="/dashboard/invoices/import">
+              <HugeiconsIcon icon={FileImportIcon} size={16} className="mr-2" />
+              Import
+            </Link>
+          </Button>
+          <Button asChild>
+            <Link href="/dashboard/documents/new?type=invoice">
+              <HugeiconsIcon icon={Files01Icon} size={16} className="mr-2" />
+              New Invoice
+            </Link>
+          </Button>
+        </div>
       </div>
 
       <InvoiceFilters

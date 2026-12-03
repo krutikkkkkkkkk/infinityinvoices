@@ -32,6 +32,7 @@ export const LANDING_PLANS = [
       "Share invoices via link",
       "Recurring invoices",
       "Refund emails",
+      "Import invoices from other apps",
     ],
   },
   {
