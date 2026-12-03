@@ -1,7 +1,7 @@
 import "server-only"
 
 import { cache } from "react"
-import { and, asc, db, desc, documents, eq, gte, inArray, isNotNull, lt, lte, profiles } from "@infinity/db"
+import { and, asc, db, desc, documents, eq, gt, gte, inArray, isNotNull, lt, lte, profiles } from "@infinity/db"
 import type { Profile } from "@/lib/types"
 import { getInvoiceBalance } from "@/lib/invoice-balance"
 import { startOfToday, toISODate, type DashboardPeriod } from "@/lib/date-range"
@@ -76,6 +76,19 @@ export const getProfile = cache(async (userId: string) => {
  * before any reads so the dashboard never shows stale overdue counts.
  */
 export const syncOverdueStatuses = cache(async (userId: string) => {
+  // Drafts that already have payments recorded have gone to the client: open them so the
+  // money shows up on the dashboard (the past-due ones are flipped to overdue just below).
+  await db
+    .update(documents)
+    .set({ status: "sent" })
+    .where(
+      and(
+        eq(documents.user_id, userId),
+        eq(documents.type, "invoice"),
+        eq(documents.status, "draft"),
+        gt(documents.amount_paid, 0),
+      ),
+    )
   await db
     .update(documents)
     .set({ status: "overdue" })
@@ -188,13 +201,19 @@ export type SeriesInvoice = {
   grand_total: number | string | null
   status: string
   issue_date: string
+  /** Sum of recorded payments: counts towards collected even before the invoice is fully paid. */
+  amount_paid?: number | string | null
   /** Refunds on the invoice: they come off what was collected. */
   refund_total?: number | string | null
 }
 
-/** What a paid invoice actually brought in, after refunds. */
-function collected(inv: SeriesInvoice): number {
-  return Math.max(0, (Number(inv.grand_total) || 0) - (Number(inv.refund_total) || 0))
+/**
+ * What an invoice actually brought in, after refunds. A paid invoice counts in full (it may have been
+ * marked paid without recorded payments); an open one counts the payments recorded against it so far.
+ */
+export function collected(inv: SeriesInvoice): number {
+  const received = inv.status === "paid" ? Number(inv.grand_total) || 0 : Number(inv.amount_paid) || 0
+  return Math.max(0, received - (Number(inv.refund_total) || 0))
 }
 export type AgingInvoice = {
   grand_total: number | string | null
@@ -217,7 +236,7 @@ function seriesFor(invoices: SeriesInvoice[], buckets: Bucket[]): SeriesPoint[] 
     const amount = Number(inv.grand_total) || 0
     points[index].invoiced += amount
     points[index].count += 1
-    if (inv.status === "paid") points[index].paid += collected(inv)
+    points[index].paid += collected(inv)
   }
   return points
 }
@@ -237,10 +256,8 @@ function sumTotals(invoices: SeriesInvoice[]): PeriodTotals {
     const amount = Number(inv.grand_total) || 0
     totals.invoiced += amount
     totals.invoicedCount += 1
-    if (inv.status === "paid") {
-      totals.paid += collected(inv)
-      totals.paidCount += 1
-    }
+    totals.paid += collected(inv)
+    if (inv.status === "paid") totals.paidCount += 1
   }
   return totals
 }
@@ -272,6 +289,7 @@ export function buildAging(receivables: AgingInvoice[], today = startOfToday()) 
 
 type InvoiceRow = {
   grand_total: number | string | null
+  amount_paid: number | string | null
   refund_total: number | string | null
   status: string
   issue_date: string
@@ -307,6 +325,7 @@ export async function getOverviewData(
     db
       .select({
         grand_total: documents.grand_total,
+        amount_paid: documents.amount_paid,
         refund_total: documents.refund_total,
         status: documents.status,
         issue_date: documents.issue_date,
@@ -385,6 +404,8 @@ export async function getRecentDocuments(userId: string) {
       status: documents.status,
       client_name: documents.client_name,
       grand_total: documents.grand_total,
+      amount_paid: documents.amount_paid,
+      credit_total: documents.credit_total,
       currency: documents.currency,
       due_date: documents.due_date,
       issue_date: documents.issue_date,

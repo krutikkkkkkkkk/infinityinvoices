@@ -37,12 +37,13 @@ export async function syncInvoiceSettlement(userId: string, documentId: string) 
   if (status !== "cancelled") {
     if (total > 0 && settled >= total) {
       status = "paid"
-    } else if (status === "paid" || status === "sent" || status === "overdue") {
-      // Partially settled (or a payment was removed): back to open, overdue if past due
+    } else if (status === "paid" || status === "sent" || status === "overdue" || (status === "draft" && paid > 0)) {
+      // Partially settled (or a payment was removed): back to open, overdue if past due.
+      // A draft with a payment has clearly gone to the client, so it opens too and counts on the dashboard.
       const pastDue = Boolean(document.due_date) && String(document.due_date).slice(0, 10) < toISODate(startOfToday())
       status = pastDue ? "overdue" : "sent"
     }
-    // Drafts stay drafts until fully settled or sent
+    // Drafts with no payments stay drafts until fully settled or sent
   }
 
   await db

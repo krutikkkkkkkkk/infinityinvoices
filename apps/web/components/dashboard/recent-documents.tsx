@@ -7,7 +7,8 @@ import { Badge } from "@/components/ui/badge"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty"
 import { StatusSelect } from "@/components/dashboard/status-select"
-import { formatDate, formatMoney } from "@/lib/format"
+import { AmountWithDue } from "@/components/dashboard/amount-with-due"
+import { formatDate } from "@/lib/format"
 import { cn } from "@/lib/utils"
 
 type RecentDocument = {
@@ -17,6 +18,8 @@ type RecentDocument = {
   status: string
   client_name: string | null
   grand_total: number | string | null
+  amount_paid?: number | string | null
+  credit_total?: number | string | null
   currency: string
   due_date: string | null
 }
@@ -81,8 +84,8 @@ export function RecentDocuments({ documents }: { documents: RecentDocument[] }) 
                     <p className="truncate text-xs text-muted-foreground">{doc.client_name || "No client"}</p>
                   </Link>
                   <div className="flex flex-col items-end gap-1">
-                    <span className="text-sm font-medium tabular-nums">
-                      {formatMoney(Number(doc.grand_total) || 0, doc.currency)}
+                    <span className="text-right text-sm font-medium tabular-nums">
+                      <AmountWithDue doc={doc} />
                     </span>
                     <StatusSelect documentId={doc.id} currentStatus={doc.status} documentNumber={doc.number} compact />
                   </div>
@@ -125,7 +128,7 @@ export function RecentDocuments({ documents }: { documents: RecentDocument[] }) 
                         {formatDate(doc.due_date)}
                       </TableCell>
                       <TableCell className="text-right font-medium tabular-nums">
-                        {formatMoney(Number(doc.grand_total) || 0, doc.currency)}
+                        <AmountWithDue doc={doc} />
                       </TableCell>
                     </TableRow>
                   ))}

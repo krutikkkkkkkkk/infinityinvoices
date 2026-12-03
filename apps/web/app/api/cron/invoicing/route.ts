@@ -2,6 +2,7 @@ import { headers } from "next/headers"
 import { and, asc, clients, db, documents, eq, inArray, isNotNull, isNull, lateFeeApplications, lineItems, lt, lte, ne, or, recurringSchedules, sql, subscriptions } from "@infinity/db"
 import { consumeUsage } from "@/lib/usage"
 import { sendInvoiceReminder } from "@/lib/reminders"
+import { getInvoiceBalance, roundMoney } from "@/lib/invoice-balance"
 
 // Rendering a PDF per reminder is slow; give the job room beyond the default
 export const maxDuration = 300
@@ -117,7 +118,15 @@ export async function GET() {
 
   const today = now.toISOString().slice(0, 10)
   const overdue = await db
-    .select({ id: documents.id, user_id: documents.user_id, grand_total: documents.grand_total, late_fee_type: documents.late_fee_type, late_fee_value: documents.late_fee_value })
+    .select({
+      id: documents.id,
+      user_id: documents.user_id,
+      grand_total: documents.grand_total,
+      amount_paid: documents.amount_paid,
+      credit_total: documents.credit_total,
+      late_fee_type: documents.late_fee_type,
+      late_fee_value: documents.late_fee_value,
+    })
     .from(documents)
     .where(and(
       eq(documents.type, "invoice"),
@@ -129,7 +138,10 @@ export async function GET() {
   let lateFeesApplied = 0
   for (const invoice of overdue) {
     const value = Number(invoice.late_fee_value || 0)
-    const amount = invoice.late_fee_type === "percentage" ? Number(invoice.grand_total) * value / 100 : value
+    // Partly paid invoices are only late on what is still owed; nothing owed means no fee
+    const { remaining } = getInvoiceBalance(invoice)
+    if (remaining <= 0) continue
+    const amount = invoice.late_fee_type === "percentage" ? roundMoney(remaining * value / 100) : value
     if (amount <= 0 || !invoice.late_fee_type) continue
     // One fee per invoice: the unique document_id turns a repeat run into a no-op
     const applied = await db

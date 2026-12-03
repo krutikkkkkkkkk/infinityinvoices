@@ -7,6 +7,7 @@ import {
   buildAging,
   buildAllBuckets,
   buildSeries,
+  collected,
   syncOverdueStatuses,
   type Aging,
   type ChartRange,
@@ -19,6 +20,9 @@ export type ClientDocument = {
   type: "invoice" | "quotation"
   status: string
   grand_total: number | string | null
+  amount_paid: number | string | null
+  credit_total: number | string | null
+  refund_total: number | string | null
   currency: string | null
   issue_date: string
   due_date: string | null
@@ -55,6 +59,9 @@ const COLUMNS = {
   type: documents.type,
   status: documents.status,
   grand_total: documents.grand_total,
+  amount_paid: documents.amount_paid,
+  credit_total: documents.credit_total,
+  refund_total: documents.refund_total,
   currency: documents.currency,
   issue_date: documents.issue_date,
   due_date: documents.due_date,
@@ -112,7 +119,8 @@ export const getClientDetail = cache(async function getClientDetail(
       currency,
       billed: sum(billable),
       billedCount: billable.length,
-      paid: sum(paid),
+      // Includes payments recorded on partly paid invoices, net of refunds
+      paid: billable.reduce((s, d) => s + collected(d), 0),
       paidCount: paid.length,
       outstanding: aging.all.total,
       outstandingCount: aging.all.count,

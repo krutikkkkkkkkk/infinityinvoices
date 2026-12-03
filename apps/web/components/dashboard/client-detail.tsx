@@ -38,6 +38,7 @@ import {
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty"
 import { StatusSelect } from "@/components/dashboard/status-select"
+import { AmountWithDue } from "@/components/dashboard/amount-with-due"
 import { EditClientDialog, DeleteClientDialog } from "@/components/dashboard/client-dialogs"
 import { IconChip, KpiTile, MetaPill, ReceivablesCard, RevenueCard } from "@/components/dashboard/overview"
 import { currencySymbol, formatDate, formatMoney } from "@/lib/format"
@@ -389,8 +390,8 @@ export function ClientDocuments({ clientId, documents }: { clientId: string; doc
                     </p>
                   </Link>
                   <div className="flex flex-col items-end gap-1">
-                    <span className="text-sm font-medium tabular-nums">
-                      {formatMoney(Number(doc.grand_total) || 0, doc.currency || "INR")}
+                    <span className="text-right text-sm font-medium tabular-nums">
+                      <AmountWithDue doc={doc} />
                     </span>
                     <StatusSelect documentId={doc.id} currentStatus={doc.status} documentNumber={doc.number} compact />
                   </div>
@@ -436,7 +437,7 @@ export function ClientDocuments({ clientId, documents }: { clientId: string; doc
                           {formatDate(doc.due_date)}
                         </TableCell>
                         <TableCell className="text-right font-medium tabular-nums">
-                          {formatMoney(Number(doc.grand_total) || 0, doc.currency || "INR")}
+                          <AmountWithDue doc={doc} />
                         </TableCell>
                       </TableRow>
                     )
