@@ -3,6 +3,7 @@ import { and, asc, clients, db, documents, eq, inArray, isNotNull, isNull, lateF
 import { consumeUsage } from "@/lib/usage"
 import { sendInvoiceReminder } from "@/lib/reminders"
 import { getInvoiceBalance, roundMoney } from "@/lib/invoice-balance"
+import { getNextDocumentNumber } from "@/lib/document-number-server"
 
 // Rendering a PDF per reminder is slow; give the job room beyond the default
 export const maxDuration = 300
@@ -83,7 +84,7 @@ export async function GET() {
       skippedOverLimit++
       continue
     }
-    const count = await db.$count(documents, and(eq(documents.user_id, schedule.user_id), eq(documents.type, "invoice")))
+    const number = await getNextDocumentNumber(schedule.user_id, "invoice")
     const issueDate = now.toISOString().slice(0, 10)
     const originalIssue = new Date(source.issue_date)
     const originalDue = source.due_date ? new Date(source.due_date) : null
@@ -91,7 +92,7 @@ export async function GET() {
     const dueDate = new Date(now.getTime() + dueDays * 86400000).toISOString().slice(0, 10)
     const [draft] = await db.insert(documents).values({
       user_id: schedule.user_id, client_id: source.client_id, type: "invoice",
-      number: `INV-${String(count + 1).padStart(4, "0")}`, issue_date: issueDate,
+      number, issue_date: issueDate,
       due_date: dueDate, status: "draft", currency: source.currency, subtotal: source.subtotal,
       tax_total: source.tax_total, discount_type: source.discount_type, discount_value: source.discount_value,
       grand_total: source.grand_total, notes: source.notes, terms: source.terms,

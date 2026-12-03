@@ -29,6 +29,8 @@ export interface Profile {
   updated_at: string
   financial_year_start?: number // 1-12, month when financial year starts (default 4 = April)
   default_currency?: Currency // Default currency for new documents (default 'INR')
+  invoice_prefix?: string // Invoice numbers read `<prefix>-0001` (default 'INV')
+  invoice_start_number?: number // Invoice numbering never goes below this (default 1)
 }
 
 export interface Client {

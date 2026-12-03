@@ -94,6 +94,10 @@ export const profiles = pgTable(
     bank_swift_code: text("bank_swift_code"),
     financial_year_start: integer("financial_year_start").notNull().default(4),
     default_currency: text("default_currency").notNull().default("INR"),
+    /** Invoice numbers read `<prefix>-0001`; an empty prefix gives bare numbers. */
+    invoice_prefix: text("invoice_prefix").notNull().default("INV"),
+    /** The series never numbers below this, so users can carry on from an earlier system. */
+    invoice_start_number: integer("invoice_start_number").notNull().default(1),
     created_at: createdAt(),
     updated_at: updatedAt(),
   },

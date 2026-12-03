@@ -18,6 +18,7 @@ import type { Currency, Profile } from "@/lib/types"
 import { CURRENCIES } from "@/lib/types"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { LogoUpload } from "./logo-upload"
+import { DEFAULT_INVOICE_PREFIX, MAX_PREFIX_LENGTH, MAX_START_NUMBER, formatDocumentNumber } from "@/lib/document-number"
 
 interface SettingsFormProps {
   profile: Profile | null
@@ -44,7 +45,14 @@ export function SettingsForm({ profile, accountEmail }: SettingsFormProps) {
     bank_swift_code: profile?.bank_swift_code || "",
     financial_year_start: String(profile?.financial_year_start || 4),
     default_currency: profile?.default_currency || "INR",
+    invoice_prefix: profile?.invoice_prefix ?? DEFAULT_INVOICE_PREFIX,
+    invoice_start_number: String(profile?.invoice_start_number || 1),
   })
+  const startNumber = Number(formData.invoice_start_number)
+  const numberPreview =
+    Number.isInteger(startNumber) && startNumber >= 1
+      ? formatDocumentNumber(formData.invoice_prefix.trim(), startNumber)
+      : null
   const [resetMessage, setResetMessage] = useState<{ type: "success" | "error"; text: string } | null>(null)
   const [message, setMessage] = useState<{ type: "success" | "error"; text: string } | null>(null)
 
@@ -292,6 +300,51 @@ export function SettingsForm({ profile, accountEmail }: SettingsFormProps) {
                 <p className="text-xs text-muted-foreground">Auto-filled when creating new invoices</p>
               </div>
             </div>
+          </div>
+
+          {/* Invoice Numbering */}
+          <div className="space-y-4 pt-4 border-t">
+            <div className="space-y-1">
+              <h4 className="text-sm font-medium">Invoice Numbering</h4>
+              <p className="text-xs text-muted-foreground">
+                Moving from another tool or starting a new financial year? Choose your own prefix and the number to start from.
+              </p>
+            </div>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div className="space-y-2">
+                <Label htmlFor="invoice_prefix">Invoice Prefix</Label>
+                <Input
+                  id="invoice_prefix"
+                  value={formData.invoice_prefix}
+                  maxLength={MAX_PREFIX_LENGTH}
+                  onChange={(e) => setFormData((prev) => ({ ...prev, invoice_prefix: e.target.value }))}
+                  placeholder="INV"
+                />
+                <p className="text-xs text-muted-foreground">Letters, numbers and - / _ . (e.g. INV, 2026-27/). Leave empty for plain numbers.</p>
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="invoice_start_number">Start From Number</Label>
+                <Input
+                  id="invoice_start_number"
+                  type="number"
+                  inputMode="numeric"
+                  min={1}
+                  max={MAX_START_NUMBER}
+                  step={1}
+                  value={formData.invoice_start_number}
+                  onChange={(e) => setFormData((prev) => ({ ...prev, invoice_start_number: e.target.value }))}
+                  placeholder="1"
+                />
+                <p className="text-xs text-muted-foreground">
+                  If you already have higher numbers with this prefix, new invoices carry on after the highest one so numbers never repeat.
+                </p>
+              </div>
+            </div>
+            {numberPreview && (
+              <p className="text-sm text-muted-foreground">
+                Invoice numbers will look like <span className="font-medium text-foreground tabular-nums">{numberPreview}</span>
+              </p>
+            )}
           </div>
 
           {message && (

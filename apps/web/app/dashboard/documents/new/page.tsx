@@ -1,5 +1,6 @@
-import { and, asc, clients, db, documents, eq, invoicePresets, profiles } from "@infinity/db"
+import { and, asc, clients, db, eq, invoicePresets, profiles } from "@infinity/db"
 import { requireUserOrRedirect } from "@/lib/auth/server"
+import { getNextDocumentNumber } from "@/lib/document-number-server"
 import { getPlanForUser } from "@/lib/plan-server"
 import { applyBranding } from "@/lib/plans"
 import { DocumentForm } from "@/components/dashboard/document-form"
@@ -26,11 +27,7 @@ export default async function NewDocumentPage({
 
   const user = await requireUserOrRedirect()
 
-  // Get count for generating next number
-  const count = await db.$count(documents, and(eq(documents.type, type), eq(documents.user_id, user.id)))
-
-  const prefix = type === "invoice" ? "INV" : "QUO"
-  const nextNumber = `${prefix}-${String(count + 1).padStart(4, "0")}`
+  const nextNumber = await getNextDocumentNumber(user.id, type)
 
   // Get clients for selection
   const userClients = await db.select().from(clients).where(eq(clients.user_id, user.id)).orderBy(asc(clients.name))

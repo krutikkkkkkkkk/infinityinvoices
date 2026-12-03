@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache"
 import { db, eq, profiles } from "@infinity/db"
 import { requireUser } from "@/lib/auth/server"
 import { CURRENCIES } from "@/lib/types"
+import { MAX_PREFIX_LENGTH, MAX_START_NUMBER, PREFIX_PATTERN } from "@/lib/document-number"
 import { isLogoBackground, isLogoSize } from "@/lib/generate-document-html"
 
 export interface ProfileInput {
@@ -22,6 +23,8 @@ export interface ProfileInput {
   bank_swift_code: string
   financial_year_start: string
   default_currency: string
+  invoice_prefix: string
+  invoice_start_number: string
 }
 
 /** Saves the signed-in user's business profile. */
@@ -31,6 +34,15 @@ export async function updateProfile(input: ProfileInput): Promise<{ error?: stri
   const financialYearStart = parseInt(input.financial_year_start)
   if (!(financialYearStart >= 1 && financialYearStart <= 12)) return { error: "Choose a valid financial year start month" }
   if (!CURRENCIES.some((c) => c.value === input.default_currency)) return { error: "Choose a valid currency" }
+
+  const invoicePrefix = (input.invoice_prefix ?? "").trim()
+  if (invoicePrefix.length > MAX_PREFIX_LENGTH || !PREFIX_PATTERN.test(invoicePrefix)) {
+    return { error: `Invoice prefix can use up to ${MAX_PREFIX_LENGTH} letters, numbers and - / _ .` }
+  }
+  const invoiceStartNumber = Number(input.invoice_start_number)
+  if (!Number.isInteger(invoiceStartNumber) || invoiceStartNumber < 1 || invoiceStartNumber > MAX_START_NUMBER) {
+    return { error: "Starting invoice number must be a whole number of 1 or more" }
+  }
 
   const values = {
     company_name: input.company_name || null,
@@ -48,6 +60,8 @@ export async function updateProfile(input: ProfileInput): Promise<{ error?: stri
     bank_swift_code: input.bank_swift_code || null,
     financial_year_start: financialYearStart,
     default_currency: input.default_currency,
+    invoice_prefix: invoicePrefix,
+    invoice_start_number: invoiceStartNumber,
   }
 
   await db

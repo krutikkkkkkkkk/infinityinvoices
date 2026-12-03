@@ -1,5 +1,6 @@
 import { and, asc, clients, creditNotes, db, desc, documents, eq, invoicePresets, lineItems, paymentRecords, profiles, recurringSchedules, refundNotes } from "@infinity/db"
 import { requireUserOrRedirect } from "@/lib/auth/server"
+import { getNextDocumentNumber } from "@/lib/document-number-server"
 import { getPlanForUser } from "@/lib/plan-server"
 import { applyBranding } from "@/lib/plans"
 import { notFound } from "next/navigation"
@@ -50,11 +51,7 @@ export default async function DocumentDetailPage({
   if (id === "new") {
     const type = (queryParams.type === "quotation" ? "quotation" : "invoice") as DocumentType
 
-    // Get count for generating next number
-    const count = await db.$count(documents, and(eq(documents.type, type), eq(documents.user_id, userId)))
-
-    const prefix = type === "invoice" ? "INV" : "QUO"
-    const nextNumber = `${prefix}-${String(count + 1).padStart(4, "0")}`
+    const nextNumber = await getNextDocumentNumber(userId, type)
 
     // Get clients for selection
     const userClients = await db.select().from(clients).where(eq(clients.user_id, user.id)).orderBy(asc(clients.name))

@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache"
 import { redirect } from "next/navigation"
 import { and, asc, clients, db, documents, eq, lineItems, products, sql } from "@infinity/db"
 import { requireUser } from "@/lib/auth/server"
+import { getNextDocumentNumber } from "@/lib/document-number-server"
 import { isTemplateType } from "@/lib/generate-document-html"
 import { parseTemplateColors } from "@/lib/document-style"
 import { getPlanForUser } from "@/lib/plan-server"
@@ -165,12 +166,8 @@ function copyLineItems(items: LineItemRow[], documentId: string) {
   }))
 }
 
-/** Next sequential number for a document type, e.g. INV-0007. */
-async function nextNumber(userId: string, type: DocumentRow["type"]) {
-  const count = await db.$count(documents, and(eq(documents.type, type), eq(documents.user_id, userId)))
-  const prefix = type === "invoice" ? "INV" : "QUO"
-  return `${prefix}-${String(count + 1).padStart(4, "0")}`
-}
+/** Next number in the user's series for a document type, e.g. INV-0007. */
+const nextNumber = getNextDocumentNumber
 
 /** The user's active catalogue items, for adding line items in the document form. */
 export async function listActiveProducts(): Promise<Product[]> {
