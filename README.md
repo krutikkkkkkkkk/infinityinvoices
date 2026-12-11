@@ -12,6 +12,7 @@ Create, send and track invoices and quotations — with clients, products, recur
 - **Recurring invoicing, late fees & weekly overdue reminders** — daily cron job (`/api/cron/invoicing`, 01:00 UTC)
 - **Multi-currency** — per-document currency plus a built-in currency converter
 - **Subscriptions** — Pro and Lifetime plans via Dodo Payments
+- **MCP server** — AI assistants (Claude, Cursor and other MCP clients) can work in a user's account at `/mcp` after an OAuth sign-in; off until `MCP_ENABLED=true` (see [`MCP_SETUP.md`](apps/web/MCP_SETUP.md))
 - **Admin panel** — users, documents, subscriptions, revenue and analytics
 
 ## Tech stack
@@ -69,6 +70,7 @@ Each app reads its own env files: `apps/web/.env` / `.env.local`, `apps/admin/.e
 | `NEXT_PUBLIC_DODO_PRO_PRODUCT_ID`, `NEXT_PUBLIC_DODO_LIFETIME_PRODUCT_ID` | Dodo product IDs per plan (Pro monthly, Lifetime one-time) |
 | `CRON_SECRET` | Protects `/api/cron/invoicing` |
 | `NEXT_PUBLIC_IMGBB_API_KEY` | Logo uploads (see [`IMGBB_SETUP.md`](apps/web/IMGBB_SETUP.md)) |
+| `MCP_ENABLED` | Optional. `true` turns on the MCP server at `/mcp` (see [`MCP_SETUP.md`](apps/web/MCP_SETUP.md)) |
 
 **`apps/admin`**
 
@@ -84,6 +86,7 @@ Each app reads its own env files: `apps/web/.env` / `.env.local`, `apps/admin/.e
 | --- | --- |
 | `NEXT_PUBLIC_APP_URL` | URL of the invoicing app that the landing page links to |
 | `NEXT_PUBLIC_LANDING_URL` | Public URL of the landing site, used for canonical URLs, the sitemap and share images (defaults to `https://infinityinvoices.com`) |
+| `NEXT_PUBLIC_MCP_LIVE` | Optional. The MCP server address and setup steps show on the home page and at `/mcp` by default. Set to `false` to show "Coming soon" instead, for as long as `MCP_ENABLED` is off in `apps/web` |
 | `NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION` | Optional. Verification token from Google Search Console |
 | `NEXT_PUBLIC_BING_SITE_VERIFICATION` | Optional. Verification token from Bing Webmaster Tools |
 

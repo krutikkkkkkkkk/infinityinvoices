@@ -5,6 +5,7 @@ import { and, asc, creditNotes, db, desc, documents, eq, invoicePresets, like, p
 import { requireUser } from "@/lib/auth/server"
 import { roundMoney } from "@/lib/invoice-balance"
 import { syncInvoiceSettlement } from "@/lib/invoice-settlement"
+import { issueCreditNoteForUser, recordPaymentForUser } from "@/lib/services/settlement"
 import { parseDocumentStyle, type DocumentStyle } from "@/lib/document-style"
 import { getPlanForUser } from "@/lib/plan-server"
 import { canAddPreset } from "@/lib/plans"
@@ -18,29 +19,6 @@ function revalidateInvoice(documentId: string) {
   revalidatePath("/dashboard")
 }
 
-/** Open balance computed from the settlement tables (the source of truth, not the cached columns). */
-async function openBalance(userId: string, documentId: string, grandTotal: number | string) {
-  const [payments, credits] = await Promise.all([
-    db.select({ amount: paymentRecords.amount }).from(paymentRecords).where(and(eq(paymentRecords.document_id, documentId), eq(paymentRecords.user_id, userId))),
-    db.select({ amount: creditNotes.amount }).from(creditNotes).where(and(eq(creditNotes.document_id, documentId), eq(creditNotes.user_id, userId))),
-  ])
-  const paid = roundMoney(payments.reduce((sum, row) => sum + Number(row.amount), 0))
-  const credited = roundMoney(credits.reduce((sum, row) => sum + Number(row.amount), 0))
-  const remaining = Math.max(0, roundMoney(Number(grandTotal) - paid - credited))
-  return { paid, credited, remaining }
-}
-
-async function loadInvoice(userId: string, documentId: string) {
-  const [document] = await db
-    .select({ id: documents.id, grand_total: documents.grand_total, status: documents.status })
-    .from(documents)
-    .where(and(eq(documents.id, documentId), eq(documents.user_id, userId), eq(documents.type, "invoice")))
-    .limit(1)
-  if (!document) throw new Error("Invoice not found")
-  if (document.status === "cancelled") throw new Error("This invoice is cancelled")
-  return document
-}
-
 export async function recordPayment(input: {
   documentId: string
   amount: number
@@ -50,28 +28,7 @@ export async function recordPayment(input: {
   notes?: string
 }) {
   const user = await requireUser()
-  const amount = roundMoney(input.amount)
-  if (!Number.isFinite(Number(input.amount)) || amount <= 0) throw new Error("Enter a valid payment amount")
-  const paidAt = new Date(input.paidAt)
-  if (Number.isNaN(paidAt.getTime())) throw new Error("Enter a valid payment date")
-
-  const document = await loadInvoice(user.id, input.documentId)
-  const { remaining } = await openBalance(user.id, input.documentId, document.grand_total)
-  if (remaining <= 0) throw new Error("This invoice is already settled")
-  if (amount > remaining) throw new Error(`Payment cannot exceed the remaining balance of ${remaining.toFixed(2)}`)
-
-  await db.insert(paymentRecords).values({
-    user_id: user.id,
-    document_id: input.documentId,
-    amount,
-    paid_at: paidAt.toISOString(),
-    method: input.method?.trim() || null,
-    reference: input.reference?.trim() || null,
-    notes: input.notes?.trim() || null,
-  })
-
-  // Partial payments keep the invoice open (sent / overdue); a full one marks it paid
-  await syncInvoiceSettlement(user.id, input.documentId)
+  await recordPaymentForUser(user.id, input)
   revalidateInvoice(input.documentId)
 }
 
@@ -98,40 +55,9 @@ export async function deletePayment(paymentId: string, documentId: string): Prom
   return {}
 }
 
-/** Next CN number, based on the highest existing one so deleted notes never cause duplicates. */
-async function nextCreditNoteNumber(userId: string) {
-  const [last] = await db
-    .select({ number: creditNotes.number })
-    .from(creditNotes)
-    .where(and(eq(creditNotes.user_id, userId), like(creditNotes.number, "CN-%")))
-    .orderBy(desc(creditNotes.number))
-    .limit(1)
-  const lastNumber = Number(String(last?.number || "").replace(/\D/g, "")) || 0
-  return `CN-${String(lastNumber + 1).padStart(4, "0")}`
-}
-
 export async function issueCreditNote(input: { documentId: string; amount: number; reason: string }) {
   const user = await requireUser()
-  const amount = roundMoney(input.amount)
-  const reason = (input.reason || "").trim()
-  if (!Number.isFinite(Number(input.amount)) || amount <= 0) throw new Error("Enter a valid credit amount")
-  if (!reason) throw new Error("A reason is required for a credit note")
-
-  const document = await loadInvoice(user.id, input.documentId)
-  const { remaining } = await openBalance(user.id, input.documentId, document.grand_total)
-  if (remaining <= 0) throw new Error("This invoice is already settled")
-  if (amount > remaining) throw new Error(`Credit cannot exceed the remaining balance of ${remaining.toFixed(2)}`)
-
-  const number = await nextCreditNoteNumber(user.id)
-  await db.insert(creditNotes).values({
-    user_id: user.id,
-    document_id: input.documentId,
-    number,
-    amount,
-    reason,
-  })
-
-  await syncInvoiceSettlement(user.id, input.documentId)
+  const { number } = await issueCreditNoteForUser(user.id, input)
   revalidateInvoice(input.documentId)
   return { number }
 }

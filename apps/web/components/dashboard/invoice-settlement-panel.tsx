@@ -11,7 +11,15 @@ import { Checkbox } from "@/components/ui/checkbox"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog"
+import {
+  ResponsiveDialog as Dialog,
+  ResponsiveDialogContent as DialogContent,
+  ResponsiveDialogDescription as DialogDescription,
+  ResponsiveDialogFooter as DialogFooter,
+  ResponsiveDialogHeader as DialogHeader,
+  ResponsiveDialogTitle as DialogTitle,
+  ResponsiveDialogTrigger as DialogTrigger,
+} from "@/components/ui/responsive-dialog"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Progress } from "@/components/ui/progress"
@@ -185,7 +193,7 @@ export function InvoiceSettlementPanel({ documentId, grandTotal, currency, statu
                 <DialogTitle>Issue refund note</DialogTitle>
                 <DialogDescription>Record money returned to the client. Up to {money(refundable)} of the payments on this invoice can be refunded; the open balance doesn&apos;t change.</DialogDescription>
               </DialogHeader>
-              <div className="grid gap-4 py-2 sm:grid-cols-2">
+              <div className="grid grid-cols-1 gap-4 py-2 sm:grid-cols-2">
                 <div className="flex flex-col gap-2">
                   <Label htmlFor="refund-amount">Amount</Label>
                   <Input id="refund-amount" type="number" inputMode="decimal" min="0.01" max={refundable} step="0.01" value={refund.amount} placeholder={refundable.toFixed(2)} onChange={(event) => setRefund({ ...refund, amount: event.target.value })} />
@@ -290,7 +298,7 @@ export function InvoiceSettlementPanel({ documentId, grandTotal, currency, statu
                 <DialogTitle>Record payment</DialogTitle>
                 <DialogDescription>{money(balance.remaining)} remains on this invoice. Record a part of it or the full amount.</DialogDescription>
               </DialogHeader>
-              <div className="grid gap-4 py-2 sm:grid-cols-2">
+              <div className="grid grid-cols-1 gap-4 py-2 sm:grid-cols-2">
                 <div className="flex flex-col gap-2">
                   <Label htmlFor="payment-amount">Amount</Label>
                   <Input id="payment-amount" type="number" inputMode="decimal" min="0.01" max={balance.remaining} step="0.01" value={payment.amount} placeholder={balance.remaining.toFixed(2)} onChange={(event) => setPayment({ ...payment, amount: event.target.value })} />
@@ -331,12 +339,12 @@ export function InvoiceSettlementPanel({ documentId, grandTotal, currency, statu
       </CardHeader>
       <CardContent className="flex flex-col gap-5">
         <div className="flex flex-col gap-2">
-          <div className="flex justify-between text-sm">
+          <div className="flex flex-wrap justify-between gap-x-4 gap-y-1 text-sm">
             <span className="text-muted-foreground">Settled {money(balance.settled)} of {money(balance.total)}</span>
             <strong>{balance.isSettled ? "Nothing outstanding" : `${money(balance.remaining)} remaining`}</strong>
           </div>
           <Progress value={progress} />
-          <div className="flex gap-4 text-xs text-muted-foreground">
+          <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
             <span>Payments: {money(balance.paid)}</span>
             <span>Credits: {money(balance.credited)}</span>
             {refunded > 0 && <span>Refunds: {money(refunded)}</span>}
@@ -346,7 +354,7 @@ export function InvoiceSettlementPanel({ documentId, grandTotal, currency, statu
           <div className="flex flex-col gap-2 border-t pt-4">
             {payments.map((item) => (
               <div key={item.id} className="flex items-center justify-between gap-4 rounded-lg border p-3 text-sm">
-                <div>
+                <div className="min-w-0">
                   <p className="font-medium">Payment · {money(Number(item.amount))}</p>
                   <p className="text-xs text-muted-foreground">
                     {formatDay(item.paid_at)}
@@ -362,7 +370,7 @@ export function InvoiceSettlementPanel({ documentId, grandTotal, currency, statu
             ))}
             {credits.map((item) => (
               <div key={item.id} className="flex items-center justify-between gap-4 rounded-lg border p-3 text-sm">
-                <div>
+                <div className="min-w-0">
                   <p className="font-medium">Credit note {item.number} · {money(Number(item.amount))}</p>
                   <p className="text-xs text-muted-foreground">{formatDay(item.issued_at)} · {item.reason}</p>
                 </div>
@@ -383,7 +391,7 @@ export function InvoiceSettlementPanel({ documentId, grandTotal, currency, statu
                   </p>
                   <p className="mt-1 text-xs text-muted-foreground">{item.reason}</p>
                 </div>
-                <div className="flex gap-1">
+                <div className="-ml-2 flex flex-wrap gap-1 sm:ml-0">
                   <Button variant="ghost" size="sm" disabled={downloadingId === item.id} onClick={() => downloadRefund(item)}>{downloadingId === item.id ? "Preparing…" : "PDF"}</Button>
                   <Button variant="ghost" size="sm" disabled={pending} onClick={() => {
                     if (!canEmailRefund) return showError(REFUND_EMAIL_PRO_MESSAGE, goToPlan)

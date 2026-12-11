@@ -116,13 +116,13 @@ export default function CurrencyConverterPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-bold tracking-tight">Currency Converter</h1>
-        <p className="text-muted-foreground">
+        <h1 className="text-xl font-bold tracking-tight sm:text-2xl">Currency Converter</h1>
+        <p className="text-xs text-muted-foreground sm:text-sm">
           Convert between currencies using live exchange rates
         </p>
       </div>
 
-      <div className="grid gap-6 lg:grid-cols-2">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
         {/* Converter Card */}
         <Card>
           <CardHeader>
@@ -145,10 +145,10 @@ export default function CurrencyConverterPage() {
 
             {/* Currency Selectors */}
             <div className="flex items-end gap-2">
-              <div className="flex-1 space-y-2">
+              <div className="min-w-0 flex-1 space-y-2">
                 <Label>From</Label>
                 <Select value={fromCurrency} onValueChange={setFromCurrency}>
-                  <SelectTrigger>
+                  <SelectTrigger className="w-full">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
@@ -171,14 +171,15 @@ export default function CurrencyConverterPage() {
                 size="icon"
                 onClick={swapCurrencies}
                 className="shrink-0"
+                aria-label="Swap currencies"
               >
                 <ArrowRightLeft className="h-4 w-4" />
               </Button>
 
-              <div className="flex-1 space-y-2">
+              <div className="min-w-0 flex-1 space-y-2">
                 <Label>To</Label>
                 <Select value={toCurrency} onValueChange={setToCurrency}>
-                  <SelectTrigger>
+                  <SelectTrigger className="w-full">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
@@ -228,7 +229,7 @@ export default function CurrencyConverterPage() {
               <p className="text-sm text-muted-foreground">
                 {getCurrencySymbol(fromCurrency)} {formatNumber(parseFloat(amount) || 0)} {fromCurrency}
               </p>
-              <p className="text-3xl font-bold">
+              <p className="text-2xl font-bold break-words sm:text-3xl">
                 {getCurrencySymbol(toCurrency)} {result !== null ? formatNumber(result) : "—"}
               </p>
               <p className="text-lg font-medium text-muted-foreground">{toCurrency}</p>
@@ -255,7 +256,7 @@ export default function CurrencyConverterPage() {
             {/* Quick Amounts */}
             <div className="space-y-2">
               <Label className="text-muted-foreground">Quick amounts</Label>
-              <div className="grid grid-cols-4 gap-2">
+              <div className="grid grid-cols-2 gap-2 min-[420px]:grid-cols-4">
                 {[100, 500, 1000, 5000].map((quickAmount) => (
                   <Button
                     key={quickAmount}

@@ -68,17 +68,17 @@ export default async function NewDocumentPage({
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center gap-4">
-        <Button variant="ghost" size="icon" asChild>
+      <div className="flex items-start gap-2 sm:items-center sm:gap-4">
+        <Button variant="ghost" size="icon" asChild className="shrink-0">
           <Link href={presetClient ? `/dashboard/clients/${presetClient.id}` : "/dashboard"}>
             <HugeiconsIcon icon={ArrowLeft01Icon} size={16} />
           </Link>
         </Button>
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight">
+        <div className="min-w-0">
+          <h1 className="text-xl font-bold tracking-tight break-words sm:text-2xl">
             New {type === "invoice" ? "Invoice" : "Quotation"}
           </h1>
-          <p className="text-muted-foreground">
+          <p className="text-xs text-muted-foreground sm:text-sm">
             Create a new {type === "invoice" ? "invoice" : "quotation"} for your client
           </p>
         </div>
@@ -96,7 +96,7 @@ export default async function NewDocumentPage({
             <p className="text-sm text-muted-foreground">
               Upgrade to Pro for unlimited {usageType}s and access to all premium features.
             </p>
-            <div className="flex gap-2">
+            <div className="flex flex-wrap gap-2">
               <Button asChild>
                 <Link href="/dashboard/plan">Upgrade to Pro</Link>
               </Button>

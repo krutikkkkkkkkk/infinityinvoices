@@ -1,0 +1,78 @@
+import "server-only"
+
+import { and, clients, db, eq } from "@infinity/db"
+import { getPlanForUser } from "@/lib/plan-server"
+import { canAddClient, PRO_PLAN, type Plan } from "@/lib/plans"
+
+// Client operations for one user, shared by the dashboard's server actions and the MCP server.
+// Callers have already authenticated `userId`; every query is scoped to it.
+
+export interface ClientInput {
+  name: string
+  company_name: string
+  contact_person: string
+  email: string
+  phone: string
+  address: string
+  gst_id: string
+  pan_number: string
+  auto_reminder: boolean
+}
+
+type Result = { error?: string; id?: string }
+
+/** Auto reminders send email, which is Pro / Lifetime only. */
+export function canUseAutoReminders(plan: Plan) {
+  return plan.id === PRO_PLAN.id
+}
+
+function toRow(input: ClientInput) {
+  return {
+    name: input.name.trim(),
+    company_name: input.company_name || null,
+    contact_person: input.contact_person || null,
+    email: input.email || null,
+    phone: input.phone || null,
+    address: input.address || null,
+    gst_id: input.gst_id || null,
+    pan_number: input.pan_number || null,
+    auto_reminder: Boolean(input.auto_reminder),
+  }
+}
+
+export async function addClientForUser(userId: string, input: ClientInput): Promise<Result> {
+  if (!input.name?.trim()) return { error: "Client name is required" }
+
+  // The Free plan caps how many clients you can have (Pro/Lifetime are unlimited)
+  const plan = await getPlanForUser(userId)
+  const count = await db.$count(clients, eq(clients.user_id, userId))
+  if (!canAddClient(plan, count)) {
+    return {
+      error: `The ${plan.name} plan includes up to ${plan.limits.clients} clients. Upgrade to Pro for unlimited clients.`,
+    }
+  }
+
+  // Free plans can't turn auto reminders on (the cron also skips them, but don't store a dead setting)
+  const row = { ...toRow(input), auto_reminder: canUseAutoReminders(plan) && Boolean(input.auto_reminder) }
+  const [created] = await db
+    .insert(clients)
+    .values({ ...row, user_id: userId })
+    .returning({ id: clients.id })
+  return { id: created.id }
+}
+
+export async function updateClientForUser(userId: string, clientId: string, input: ClientInput): Promise<Result> {
+  if (!input.name?.trim()) return { error: "Client name is required" }
+
+  // On a Free plan the reminder setting is left as it was, so editing details can't turn it on
+  const plan = await getPlanForUser(userId)
+  const { auto_reminder, ...details } = toRow(input)
+  const updated = await db
+    .update(clients)
+    .set(canUseAutoReminders(plan) ? { ...details, auto_reminder } : details)
+    .where(and(eq(clients.id, clientId), eq(clients.user_id, userId)))
+    .returning({ id: clients.id })
+  if (!updated.length) return { error: "Client not found" }
+
+  return { id: clientId }
+}

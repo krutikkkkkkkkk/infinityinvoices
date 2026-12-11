@@ -100,8 +100,11 @@ export function DocumentDetailView({ document, profile, showActions = false }: D
           <DocumentActions document={document} template={activeTemplate} colors={activeColors} />
         </div>
       )}
-      <div className="grid lg:grid-cols-3 gap-6">
-        <div className="lg:col-span-2 print:block">
+      {/* grid-cols-1 and min-w-0 keep the column no wider than the screen. Without them the
+          column grows to fit the full-size A4 page, so the preview measures 794px of room and
+          never scales down. */}
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
+        <div className="min-w-0 lg:col-span-2 print:block">
           <DocumentPrintPreview
             document={document}
             profile={previewProfile}
@@ -109,7 +112,7 @@ export function DocumentDetailView({ document, profile, showActions = false }: D
             colors={activeColors}
           />
         </div>
-        <div className="lg:col-span-1 space-y-4 print:hidden">
+        <div className="min-w-0 space-y-4 lg:col-span-1 print:hidden">
           <TemplateSelector
             value={activeTemplate}
             onChange={setTemplate}

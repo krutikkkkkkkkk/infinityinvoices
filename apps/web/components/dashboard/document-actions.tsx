@@ -42,17 +42,18 @@ import {
   Share08Icon,
 } from "@hugeicons/core-free-icons"
 import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog"
+  ResponsiveDialog as Dialog,
+  ResponsiveDialogContent as DialogContent,
+  ResponsiveDialogDescription as DialogDescription,
+  ResponsiveDialogFooter as DialogFooter,
+  ResponsiveDialogHeader as DialogHeader,
+  ResponsiveDialogTitle as DialogTitle,
+} from "@/components/ui/responsive-dialog"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
 import Link from "next/link"
+import { cn } from "@/lib/utils"
 import { toast } from "sonner"
 import { useSubscription } from "@/hooks/use-subscription"
 import { downloadPdf } from "@/lib/pdf-download"
@@ -270,9 +271,11 @@ export function DocumentActions({ document, template = "classic", colors }: Docu
 
   return (
     <>
-      <div className="flex flex-col sm:flex-row sm:items-center gap-2 print:hidden">
+      {/* Small screens keep the status, the primary action and a menu; the secondary actions
+          move into that menu and come back as buttons once there is room for them. */}
+      <div className="flex w-full items-center gap-2 sm:w-auto print:hidden">
         <Select value={currentStatus} onValueChange={handleStatusChange} disabled={isPending}>
-          <SelectTrigger className="w-[130px]">
+          <SelectTrigger className="min-w-0 flex-1 sm:w-[130px] sm:flex-none" aria-label="Status">
             <SelectValue placeholder="Status" />
           </SelectTrigger>
           <SelectContent>
@@ -283,7 +286,7 @@ export function DocumentActions({ document, template = "classic", colors }: Docu
             ))}
           </SelectContent>
         </Select>
-        <Button variant="outline" onClick={handleOpenEmailDialog}>
+        <Button variant="outline" onClick={handleOpenEmailDialog} className="hidden xl:inline-flex">
           <HugeiconsIcon icon={SentIcon} size={16} className="mr-2" />
           Send Email
         </Button>
@@ -292,7 +295,7 @@ export function DocumentActions({ document, template = "classic", colors }: Docu
             variant="outline" 
             onClick={handleSendReminder} 
             disabled={isSendingReminder || !document.client_email}
-            className={reminderStatus?.type === "success" ? "border-green-500 text-green-600" : ""}
+            className={cn("hidden xl:inline-flex", reminderStatus?.type === "success" && "border-green-500 text-green-600")}
           >
             {isSendingReminder ? (
               <HugeiconsIcon icon={Loading01Icon} size={16} className="mr-2 animate-spin" />
@@ -304,11 +307,11 @@ export function DocumentActions({ document, template = "classic", colors }: Docu
             {reminderStatus?.type === "success" ? "Sent!" : "Send Reminder"}
           </Button>
         )}
-        <Button variant="outline" onClick={handleOpenShareDialog}>
+        <Button variant="outline" onClick={handleOpenShareDialog} className="hidden xl:inline-flex">
           <HugeiconsIcon icon={Share08Icon} size={16} className="mr-2" />
           Share
         </Button>
-        <Button variant="outline" onClick={handleDownloadPdf} disabled={isGeneratingPdf}>
+        <Button variant="outline" onClick={handleDownloadPdf} disabled={isGeneratingPdf} className="hidden sm:inline-flex">
           {isGeneratingPdf ? (
             <HugeiconsIcon icon={Loading01Icon} size={16} className="mr-2 animate-spin" />
           ) : (
@@ -324,11 +327,34 @@ export function DocumentActions({ document, template = "classic", colors }: Docu
         </Button>
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <Button variant="outline" size="icon">
+            <Button variant="outline" size="icon" className="shrink-0" aria-label="More actions">
               <HugeiconsIcon icon={MoreHorizontalIcon} size={16} />
             </Button>
           </DropdownMenuTrigger>
-          <DropdownMenuContent align="end">
+          <DropdownMenuContent align="end" className="min-w-52">
+            <DropdownMenuItem onClick={handleDownloadPdf} disabled={isGeneratingPdf} className="sm:hidden">
+              <HugeiconsIcon icon={isGeneratingPdf ? Loading01Icon : Download01Icon} size={16} className={cn("mr-2", isGeneratingPdf && "animate-spin")} />
+              {isGeneratingPdf ? "Generating..." : "Download PDF"}
+            </DropdownMenuItem>
+            <DropdownMenuItem onClick={handleOpenEmailDialog} className="xl:hidden">
+              <HugeiconsIcon icon={SentIcon} size={16} className="mr-2" />
+              Send Email
+            </DropdownMenuItem>
+            {document.type === "invoice" && document.status !== "paid" && document.status !== "cancelled" && (
+              <DropdownMenuItem
+                onClick={handleSendReminder}
+                disabled={isSendingReminder || !document.client_email}
+                className="xl:hidden"
+              >
+                <HugeiconsIcon icon={Notification01Icon} size={16} className="mr-2" />
+                Send Reminder
+              </DropdownMenuItem>
+            )}
+            <DropdownMenuItem onClick={handleOpenShareDialog} className="xl:hidden">
+              <HugeiconsIcon icon={Share08Icon} size={16} className="mr-2" />
+              Share
+            </DropdownMenuItem>
+            <DropdownMenuSeparator className="xl:hidden" />
             <DropdownMenuItem onClick={handleDuplicate} disabled={isPending}>
               {isPending ? (
                 <HugeiconsIcon icon={Loading01Icon} size={16} className="mr-2 animate-spin" />

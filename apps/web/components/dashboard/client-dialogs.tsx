@@ -7,13 +7,13 @@ import { HugeiconsIcon } from "@hugeicons/react"
 import { Loading01Icon } from "@hugeicons/core-free-icons"
 import { Button } from "@/components/ui/button"
 import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog"
+  ResponsiveDialog as Dialog,
+  ResponsiveDialogContent as DialogContent,
+  ResponsiveDialogDescription as DialogDescription,
+  ResponsiveDialogFooter as DialogFooter,
+  ResponsiveDialogHeader as DialogHeader,
+  ResponsiveDialogTitle as DialogTitle,
+} from "@/components/ui/responsive-dialog"
 import {
   AlertDialog,
   AlertDialogAction,
@@ -93,7 +93,7 @@ export function EditClientDialog({
             <DialogTitle>Edit client</DialogTitle>
             <DialogDescription>Changes apply to new documents. Existing invoices keep their details.</DialogDescription>
           </DialogHeader>
-          <div className="grid max-h-[60vh] gap-4 overflow-y-auto py-4">
+          <div className="grid grid-cols-1 gap-4 py-4 md:max-h-[60vh] md:overflow-y-auto">
             <div className="space-y-2">
               <Label htmlFor="edit-name">Display name *</Label>
               <Input

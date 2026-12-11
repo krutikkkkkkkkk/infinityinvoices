@@ -8,6 +8,7 @@ import { button } from "./ui"
 
 const NAV = [
   { href: "/#how-it-works", label: "How it works" },
+  { href: "/#mcp", label: "AI" },
   { href: "/#pricing", label: "Pricing" },
   { href: "/#open-source", label: "Open source" },
   { href: "/#faq", label: "FAQ" },
@@ -25,7 +26,7 @@ export async function SiteHeader() {
           Infinity Invoices
         </Link>
 
-        <nav aria-label="Main" className="hidden items-center gap-1 md:flex">
+        <nav aria-label="Main" className="hidden items-center gap-1 lg:flex">
           {NAV.map((item) => (
             <a key={item.href} href={item.href} className={cn(button.ghost, "h-8 px-3.5 text-[13px] text-muted-foreground")}>
               {item.label}

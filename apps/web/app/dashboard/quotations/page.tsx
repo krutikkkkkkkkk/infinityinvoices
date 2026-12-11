@@ -19,6 +19,8 @@ import { InvoiceFilters } from "@/components/dashboard/invoice-filters"
 import { getProfile } from "@/lib/dashboard/overview"
 import { resolveDateFilter } from "@/lib/date-range"
 import { formatDate } from "@/lib/format"
+import { ListPagination } from "@/components/dashboard/list-pagination"
+import { Item, ItemContent, ItemDescription, ItemGroup, ItemSeparator, ItemTitle } from "@/components/ui/item"
 
 const PAGE_SIZE = 20
 
@@ -76,8 +78,6 @@ export default async function QuotationsPage({
   const fyStartMonth = profile?.financial_year_start || 4
   const { range, from, to } = resolveDateFilter(params, fyStartMonth)
 
-  const offset = (page - 1) * PAGE_SIZE
-
   const { rows: quotations, total: count } = await listDocuments({
     userId: user.id,
     type: "quotation",
@@ -98,8 +98,8 @@ export default async function QuotationsPage({
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight">Quotations</h1>
-          <p className="text-muted-foreground">
+          <h1 className="text-xl sm:text-2xl font-bold tracking-tight">Quotations</h1>
+          <p className="text-xs sm:text-sm text-muted-foreground">
             {totalCount} quotation{totalCount !== 1 ? "s" : ""} total
           </p>
         </div>
@@ -122,105 +122,89 @@ export default async function QuotationsPage({
         order={order}
       />
 
-      <Card>
+      <Card className="@container py-1.5 md:py-6">
         <CardContent className="p-0">
           {quotations && quotations.length > 0 ? (
             <>
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>Number</TableHead>
-                    <TableHead>Client</TableHead>
-                    <TableHead>Status</TableHead>
-                    <TableHead>Issue Date</TableHead>
-                    <TableHead>Valid Until</TableHead>
-                    <TableHead className="text-right">Amount</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {(quotations as Document[]).map((quotation) => (
-                    <TableRow key={quotation.id}>
-                      <TableCell className="font-medium">
-                        <Link
-                          href={`/dashboard/documents/${quotation.id}`}
-                          className="hover:underline"
-                        >
-                          {quotation.number}
-                        </Link>
-                      </TableCell>
-                      <TableCell>{quotation.client_name || "-"}</TableCell>
-                      <TableCell>{getStatusBadge(quotation.status)}</TableCell>
-                      <TableCell>
-                        {formatDate(quotation.issue_date)}
-                      </TableCell>
-                      <TableCell>
-                        {formatDate(quotation.due_date)}
-                      </TableCell>
-                      <TableCell className="text-right">
-                        {formatCurrency(Number(quotation.grand_total), quotation.currency)}
-                      </TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-
-              {totalPages > 1 && (
-                <div className="flex items-center justify-between border-t px-4 py-3">
-                  <p className="text-sm text-muted-foreground">
-                    Showing {offset + 1}-{Math.min(offset + PAGE_SIZE, totalCount)} of {totalCount}
-                  </p>
-                  <div className="flex items-center gap-2">
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      asChild
-                      disabled={page <= 1}
-                    >
-                      <Link
-                        href={buildPageUrl(params, page - 1)}
-                        aria-disabled={page <= 1}
-                        className={page <= 1 ? "pointer-events-none opacity-50" : ""}
-                      >
-                        Previous
+              <ItemGroup className="@2xl:hidden">
+                {(quotations as Document[]).map((quotation, i) => (
+                  <div key={quotation.id} role="listitem">
+                    {i > 0 && <ItemSeparator />}
+                    <Item size="sm" className="rounded-none px-3" asChild>
+                      <Link href={`/dashboard/documents/${quotation.id}`}>
+                        <ItemContent className="min-w-0">
+                          <ItemTitle className="w-full">
+                            <span className="truncate">{quotation.client_name || quotation.number}</span>
+                          </ItemTitle>
+                          <ItemDescription className="text-xs">
+                            <span className="whitespace-nowrap">{quotation.number}</span>
+                            {quotation.due_date && (
+                              <span className="whitespace-nowrap"> · Valid until {formatDate(quotation.due_date)}</span>
+                            )}
+                          </ItemDescription>
+                        </ItemContent>
+                        <ItemContent className="items-end">
+                          <span className="font-medium tabular-nums">
+                            {formatCurrency(Number(quotation.grand_total), quotation.currency)}
+                          </span>
+                          {getStatusBadge(quotation.status)}
+                        </ItemContent>
                       </Link>
-                    </Button>
-                    <div className="flex items-center gap-1">
-                      {generatePageNumbers(page, totalPages).map((p, i) =>
-                        p === "..." ? (
-                          <span key={`ellipsis-${i}`} className="px-2 text-sm text-muted-foreground">...</span>
-                        ) : (
-                          <Button
-                            key={p}
-                            variant={p === page ? "default" : "outline"}
-                            size="sm"
-                            className="h-8 w-8 p-0"
-                            asChild
-                          >
-                            <Link href={buildPageUrl(params, p as number)}>{p}</Link>
-                          </Button>
-                        )
-                      )}
-                    </div>
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      asChild
-                      disabled={page >= totalPages}
-                    >
-                      <Link
-                        href={buildPageUrl(params, page + 1)}
-                        aria-disabled={page >= totalPages}
-                        className={page >= totalPages ? "pointer-events-none opacity-50" : ""}
-                      >
-                        Next
-                      </Link>
-                    </Button>
+                    </Item>
                   </div>
-                </div>
-              )}
+                ))}
+              </ItemGroup>
+
+              <div className="hidden @2xl:block">
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>Number</TableHead>
+                      <TableHead>Client</TableHead>
+                      <TableHead>Status</TableHead>
+                      <TableHead className="hidden @4xl:table-cell">Issue Date</TableHead>
+                      <TableHead>Valid Until</TableHead>
+                      <TableHead className="text-right">Amount</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {(quotations as Document[]).map((quotation) => (
+                      <TableRow key={quotation.id}>
+                        <TableCell className="font-medium">
+                          <Link
+                            href={`/dashboard/documents/${quotation.id}`}
+                            className="hover:underline"
+                          >
+                            {quotation.number}
+                          </Link>
+                        </TableCell>
+                        <TableCell className="max-w-56 truncate">{quotation.client_name || "-"}</TableCell>
+                        <TableCell>{getStatusBadge(quotation.status)}</TableCell>
+                        <TableCell className="hidden @4xl:table-cell">
+                          {formatDate(quotation.issue_date)}
+                        </TableCell>
+                        <TableCell>
+                          {formatDate(quotation.due_date)}
+                        </TableCell>
+                        <TableCell className="text-right">
+                          {formatCurrency(Number(quotation.grand_total), quotation.currency)}
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              </div>
+
+              <ListPagination
+                page={page}
+                totalPages={totalPages}
+                totalCount={totalCount}
+                pageSize={PAGE_SIZE}
+                hrefFor={(p) => buildPageUrl(params, p)}
+              />
             </>
           ) : (
-            <div className="flex flex-col items-center justify-center py-12 text-center">
+            <div className="flex flex-col items-center justify-center px-4 py-12 text-center">
               <HugeiconsIcon icon={InvoiceIcon} size={48} className="text-muted-foreground/50 mb-4" />
               <h3 className="text-lg font-medium">
                 {search || status !== "all" || from || to ? "No quotations match your filters" : "No quotations yet"}
@@ -262,22 +246,4 @@ function buildPageUrl(
   if (params.order && params.order !== "desc") sp.set("order", params.order)
   const qs = sp.toString()
   return `/dashboard/quotations${qs ? `?${qs}` : ""}`
-}
-
-function generatePageNumbers(current: number, total: number): (number | string)[] {
-  if (total <= 7) return Array.from({ length: total }, (_, i) => i + 1)
-
-  const pages: (number | string)[] = [1]
-
-  if (current > 3) pages.push("...")
-
-  const start = Math.max(2, current - 1)
-  const end = Math.min(total - 1, current + 1)
-
-  for (let i = start; i <= end; i++) pages.push(i)
-
-  if (current < total - 2) pages.push("...")
-
-  pages.push(total)
-  return pages
 }

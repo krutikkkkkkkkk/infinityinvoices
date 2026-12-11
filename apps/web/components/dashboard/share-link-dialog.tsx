@@ -6,13 +6,13 @@ import { HugeiconsIcon } from "@hugeicons/react"
 import { Copy01Icon, Link01Icon, LinkSquare02Icon, Loading01Icon, Unlink01Icon } from "@hugeicons/core-free-icons"
 import { Button } from "@/components/ui/button"
 import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog"
+  ResponsiveDialog as Dialog,
+  ResponsiveDialogContent as DialogContent,
+  ResponsiveDialogDescription as DialogDescription,
+  ResponsiveDialogFooter as DialogFooter,
+  ResponsiveDialogHeader as DialogHeader,
+  ResponsiveDialogTitle as DialogTitle,
+} from "@/components/ui/responsive-dialog"
 import { Input } from "@/components/ui/input"
 import { disableShareLink, enableShareLink } from "@/app/dashboard/documents/actions"
 import type { Document } from "@/lib/types"

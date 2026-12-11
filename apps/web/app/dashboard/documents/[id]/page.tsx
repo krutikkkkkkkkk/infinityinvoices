@@ -155,21 +155,23 @@ export default async function DocumentDetailPage({
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center gap-4">
-        <Button variant="ghost" size="icon" asChild>
-          <Link href="/dashboard">
-            <HugeiconsIcon icon={ArrowLeft01Icon} size={16} />
-          </Link>
-        </Button>
-        <div className="flex flex-1 flex-wrap items-center gap-3">
-          <h1 className="text-2xl font-bold tracking-tight">
-            {document.type === "invoice" ? "Invoice" : "Quotation"} {document.number}
-          </h1>
-          {getStatusBadge(document.status)}
-          {document.type === "invoice" && <SaveAsPresetButton document={document as Document & { line_items: LineItem[] }} />}
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:gap-4">
+        <div className="flex min-w-0 flex-1 items-start gap-2 sm:items-center sm:gap-4">
+          <Button variant="ghost" size="icon" asChild className="shrink-0">
+            <Link href="/dashboard" aria-label="Back to dashboard">
+              <HugeiconsIcon icon={ArrowLeft01Icon} size={16} />
+            </Link>
+          </Button>
+          <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-2">
+            <h1 className="min-w-0 text-xl font-bold tracking-tight break-words sm:text-2xl">
+              {document.type === "invoice" ? "Invoice" : "Quotation"} {document.number}
+            </h1>
+            {getStatusBadge(document.status)}
+            {document.type === "invoice" && <SaveAsPresetButton document={document as Document & { line_items: LineItem[] }} />}
+          </div>
         </div>
         {linkedClient && (
-          <Button variant="outline" size="sm" asChild>
+          <Button variant="outline" size="sm" asChild className="max-w-full self-start sm:self-auto">
             <Link href={`/dashboard/clients/${linkedClient.id}`} title={`Open ${linkedClient.name}`}>
               <HugeiconsIcon icon={UserIcon} size={16} />
               <span className="max-w-40 truncate">{linkedClient.name}</span>

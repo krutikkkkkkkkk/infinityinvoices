@@ -1,5 +1,6 @@
 import Link from "next/link"
 import { APP_URL, GITHUB_URL, SUPPORT_EMAIL } from "@/lib/config"
+import { MCP_GUIDE_PATH, MCP_LIVE } from "@/lib/mcp"
 import { TOOLS } from "@/lib/tools"
 
 const COLUMNS = [
@@ -7,6 +8,7 @@ const COLUMNS = [
     title: "Product",
     links: [
       { href: "/#how-it-works", label: "How it works" },
+      { href: MCP_LIVE ? MCP_GUIDE_PATH : "/#mcp", label: "AI & MCP" },
       { href: "/#pricing", label: "Pricing" },
       { href: "/#faq", label: "FAQ" },
       { href: "/blog", label: "Blog" },

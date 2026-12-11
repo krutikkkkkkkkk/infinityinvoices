@@ -20,6 +20,8 @@ export interface DocumentListFilters {
   sort: string
   order: string
   tax?: string
+  /** Only documents for this client (still limited to `userId`'s documents). */
+  clientId?: string
   page: number
   pageSize: number
 }
@@ -36,6 +38,10 @@ export async function listDocuments(filters: DocumentListFilters): Promise<{ row
     conditions.push(eq(documents.include_tax, true))
   } else if (filters.tax === "no-tax") {
     conditions.push(eq(documents.include_tax, false))
+  }
+
+  if (filters.clientId) {
+    conditions.push(eq(documents.client_id, filters.clientId))
   }
 
   if (filters.search) {

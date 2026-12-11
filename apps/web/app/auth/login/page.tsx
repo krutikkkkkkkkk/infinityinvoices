@@ -61,16 +61,46 @@ export default function Page() {
   const [isGitHubLoading, setIsGitHubLoading] = useState(false)
   const [lastUsedMethod, setLastUsedMethod] = useState<string | null>(null)
   const [mounted, setMounted] = useState(false)
+  // An app (e.g. an AI assistant connecting over MCP) sent the user here to sign in: Neon Auth
+  // appends its signed authorization request to the URL, and the auth client forwards it.
+  const [isOAuthVisit, setIsOAuthVisit] = useState(false)
+  const [resuming, setResuming] = useState(false)
+  const [oauthExpired, setOauthExpired] = useState(false)
   const router = useRouter()
 
   useEffect(() => {
     setMounted(true)
     const lastUsed = localStorage.getItem('lastLoginMethod')
     if (lastUsed) setLastUsedMethod(lastUsed)
+    const params = new URLSearchParams(window.location.search)
     // A failed Google/GitHub sign-in comes back here with ?error=
-    const message = new URLSearchParams(window.location.search).get('error')
+    const message = params.get('error')
     if (message) setError(message)
+
+    if (!params.has('client_id')) return
+    setIsOAuthVisit(true)
+    // `login` and `create` ask the user to sign in again, so continuing would come straight back
+    if (/(login|create)/.test(params.get('prompt') ?? '')) return
+
+    // Already signed in (or just back from Google/GitHub): carry on to the consent screen
+    setResuming(true)
+    ;(async () => {
+      try {
+        const { data: session } = await authClient.getSession()
+        if (!session) return setResuming(false)
+        // Keeps the loading state: the client navigates to the consent page or back to the app
+        await authClient.oauth2.continue({ selected: true })
+      } catch (error: unknown) {
+        // 400: the request expired, and only the app that started it can start a new one
+        if ((error as { status?: number } | undefined)?.status === 400) setOauthExpired(true)
+        else setError(authErrorMessage(error))
+        setResuming(false)
+      }
+    })()
   }, [])
+
+  // Google/GitHub return to this page on an app sign-in, so the check above can continue it
+  const socialCallbackURL = () => (isOAuthVisit ? window.location.href : `${window.location.origin}/dashboard`)
 
   const handleGitHubLogin = async () => {
     setIsGitHubLoading(true)
@@ -80,7 +110,7 @@ export default function Page() {
     try {
       const { error } = await authClient.signIn.social({
         provider: 'github',
-        callbackURL: `${window.location.origin}/dashboard`,
+        callbackURL: socialCallbackURL(),
         errorCallbackURL: `${window.location.origin}/auth/login`,
       })
       if (error) throw error
@@ -98,7 +128,7 @@ export default function Page() {
     try {
       const { error } = await authClient.signIn.social({
         provider: 'google',
-        callbackURL: `${window.location.origin}/dashboard`,
+        callbackURL: socialCallbackURL(),
         errorCallbackURL: `${window.location.origin}/auth/login`,
       })
       if (error) throw error
@@ -115,8 +145,10 @@ export default function Page() {
 
     try {
       localStorage.setItem('lastLoginMethod', 'email')
-      const { error } = await authClient.signIn.email({ email, password })
+      const { data, error } = await authClient.signIn.email({ email, password })
       if (error) throw error
+      // On an app sign-in the auth client is already navigating to the consent screen
+      if ((data as { redirect?: boolean } | null)?.redirect) return
       router.push('/dashboard')
       router.refresh()
     } catch (error: unknown) {
@@ -126,6 +158,23 @@ export default function Page() {
     }
   }
 
+  if (resuming || oauthExpired) {
+    return (
+      <AuthLayout>
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-2xl">{oauthExpired ? 'This sign-in link has expired' : 'Signing you in...'}</CardTitle>
+            <CardDescription role={oauthExpired ? 'alert' : 'status'}>
+              {oauthExpired
+                ? 'Go back to the app you were connecting and start again.'
+                : 'One moment while we continue to the app you are connecting.'}
+            </CardDescription>
+          </CardHeader>
+        </Card>
+      </AuthLayout>
+    )
+  }
+
   return (
     <AuthLayout>
       <div className="flex flex-col gap-6">
@@ -133,7 +182,9 @@ export default function Page() {
           <CardHeader>
             <CardTitle className="text-2xl">Login</CardTitle>
             <CardDescription>
-              Enter your email below to login to your account
+              {isOAuthVisit
+                ? 'Sign in to connect an app to your Infinity Invoices account'
+                : 'Enter your email below to login to your account'}
             </CardDescription>
           </CardHeader>
           <CardContent>

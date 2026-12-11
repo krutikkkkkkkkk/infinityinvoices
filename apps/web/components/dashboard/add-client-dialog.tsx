@@ -5,14 +5,14 @@ import React from "react"
 import { useState, useTransition } from "react"
 import { Button } from "@/components/ui/button"
 import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-} from "@/components/ui/dialog"
+  ResponsiveDialog as Dialog,
+  ResponsiveDialogContent as DialogContent,
+  ResponsiveDialogDescription as DialogDescription,
+  ResponsiveDialogFooter as DialogFooter,
+  ResponsiveDialogHeader as DialogHeader,
+  ResponsiveDialogTitle as DialogTitle,
+  ResponsiveDialogTrigger as DialogTrigger,
+} from "@/components/ui/responsive-dialog"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
@@ -108,7 +108,7 @@ export function AddClientDialog({ clientCount = 0 }: { clientCount?: number }) {
               </Link>
             </p>
           )}
-          <div className="grid gap-4 py-4 max-h-[60vh] overflow-y-auto">
+          <div className="grid grid-cols-1 gap-4 py-4 md:max-h-[60vh] md:overflow-y-auto">
             <div className="space-y-2">
               <Label htmlFor="name">Display Name *</Label>
               <Input
@@ -121,7 +121,7 @@ export function AddClientDialog({ clientCount = 0 }: { clientCount?: number }) {
                 required
               />
             </div>
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div className="space-y-2">
                 <Label htmlFor="company_name">Company Name</Label>
                 <Input
@@ -145,7 +145,7 @@ export function AddClientDialog({ clientCount = 0 }: { clientCount?: number }) {
                 />
               </div>
             </div>
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div className="space-y-2">
                 <Label htmlFor="email">Email</Label>
                 <Input
@@ -183,7 +183,7 @@ export function AddClientDialog({ clientCount = 0 }: { clientCount?: number }) {
                 rows={2}
               />
             </div>
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div className="space-y-2">
                 <Label htmlFor="gst_id">GSTIN</Label>
                 <Input

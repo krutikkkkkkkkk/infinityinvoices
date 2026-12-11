@@ -15,7 +15,8 @@
     "DODO_PAYMENTS_ENVIRONMENT",
     "RESEND_API_KEY",
     "RESEND_FROM_EMAIL",
-    "CRON_SECRET"
+    "CRON_SECRET",
+    "MCP_ENABLED"
   ],
   "tasks": {
     "build": {

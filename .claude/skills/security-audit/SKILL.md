@@ -26,6 +26,14 @@ Work through every section that the change touches. Report each finding with fil
 - Admin: `requireAdmin()` / `getAdminUser()` in **every** admin page and server action, not just the layout (layouts are not re-run on client navigation).
 - Plan gates (`isPro`) must read the plan from `subscriptions`, which users can't write.
 
+### MCP server (`/mcp`)
+
+- `app/mcp/route.ts` is reached with an OAuth access token, not a session: `withMcpAuth` must stay in front of every method, and `lib/mcp/auth.ts` must keep verifying issuer and audience (all branches of a Neon project share signing keys) and refusing banned or missing accounts.
+- A tool never takes a user id as input. It uses the `user` it was registered with and scopes every query, including the WHERE of every UPDATE, to `user.id`. IDs from tool input (documents, clients, products) are checked against that user before use.
+- Rules shared with the dashboard live in `lib/services/` and take `userId` as their first argument; don't call session helpers (`requireUser`, `checkAndIncrementUsage`) from there.
+- Only `UserError` messages reach the MCP client; anything else is logged and replaced, so don't put database or provider text in a `UserError`.
+- A tool that sends email or changes data must not be annotated `READ`. Anything a tool newly allows goes on the consent page (`app/auth/consent/page.tsx`).
+
 ## 3. Secrets and webhooks
 
 - Cron (`/api/cron/*`): fail closed when `CRON_SECRET` is missing.

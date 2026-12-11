@@ -244,7 +244,7 @@ export function InvoiceImportWizard({ defaultCurrency }: { defaultCurrency: Curr
       </ol>
 
       {step === "upload" && (
-        <div className="grid gap-6 lg:grid-cols-[1fr_380px]">
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-[1fr_380px]">
           <Card>
             <CardHeader>
               <CardTitle className="text-base">Upload your export</CardTitle>
@@ -357,7 +357,7 @@ export function InvoiceImportWizard({ defaultCurrency }: { defaultCurrency: Curr
             {(["Invoice", "Client", "Amounts", "Line items"] as const).map((group) => (
               <div key={group} className="flex flex-col gap-3">
                 <h3 className="text-sm font-semibold">{group}</h3>
-                <div className="grid gap-x-6 gap-y-4 md:grid-cols-2">
+                <div className="grid grid-cols-1 gap-x-6 gap-y-4 md:grid-cols-2">
                   {IMPORT_FIELDS.filter((f) => f.group === group).map((field) => (
                     <MappingRow
                       key={field.key}
@@ -381,7 +381,7 @@ export function InvoiceImportWizard({ defaultCurrency }: { defaultCurrency: Curr
               </div>
             ))}
 
-            <div className="grid gap-4 border-t pt-6 md:grid-cols-2">
+            <div className="grid grid-cols-1 gap-4 border-t pt-6 md:grid-cols-2">
               <div className="flex flex-col gap-1.5">
                 <Label>Date format</Label>
                 <Select value={dateOrder} onValueChange={(v) => setDateOrder(v as DateOrder)}>
@@ -455,7 +455,7 @@ export function InvoiceImportWizard({ defaultCurrency }: { defaultCurrency: Curr
 
       {step === "review" && preview && (
         <div className="flex flex-col gap-6">
-          <div className="grid gap-4 sm:grid-cols-3">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
             <Stat label="Ready to import" value={existing ? ready.length.toLocaleString() : "…"} />
             <Stat label="Overdue" value={existing ? overdueCount.toLocaleString() : "…"} />
             <Stat

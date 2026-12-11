@@ -5,6 +5,7 @@ import { FinalCta } from "@/components/landing/final-cta"
 import { Hero } from "@/components/landing/hero"
 import { HowItWorks } from "@/components/landing/how-it-works"
 import { Included } from "@/components/landing/included"
+import { Mcp } from "@/components/landing/mcp"
 import { MobileCta } from "@/components/landing/mobile-cta"
 import { OpenSource } from "@/components/landing/open-source"
 import { Pricing } from "@/components/landing/pricing"
@@ -14,6 +15,7 @@ import { SiteHeader } from "@/components/landing/site-header"
 import { Why } from "@/components/landing/why"
 import { JsonLd } from "@/components/seo/json-ld"
 import { APP_URL, GITHUB_URL, SITE_URL } from "@/lib/config"
+import { MCP_LIVE } from "@/lib/mcp"
 import { LANDING_PLANS } from "@/lib/plans"
 import { SITE_NAME, SOFTWARE_ID, faqLd, graph, organizationLd, pageMetadata, websiteLd } from "@/lib/seo"
 
@@ -66,6 +68,7 @@ const STRUCTURED_DATA = graph(
       "UPI QR codes, bank details and PayPal on the invoice",
       "Payment tracking and reminders",
       "Recurring invoices",
+      ...(MCP_LIVE ? ["MCP server for AI assistants such as Claude"] : []),
     ],
     offers: LANDING_PLANS.map((plan) => ({
       "@type": "Offer",
@@ -87,6 +90,7 @@ export default function Home() {
         <Hero />
         <Problem />
         <HowItWorks />
+        <Mcp />
         <Included />
         <Why />
         <Cost />

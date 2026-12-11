@@ -52,17 +52,17 @@ export default async function EditDocumentPage({
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center gap-4">
-        <Button variant="ghost" size="icon" asChild>
+      <div className="flex items-start gap-2 sm:items-center sm:gap-4">
+        <Button variant="ghost" size="icon" asChild className="shrink-0">
           <Link href={`/dashboard/documents/${id}`}>
             <HugeiconsIcon icon={ArrowLeft01Icon} size={16} />
           </Link>
         </Button>
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight">
+        <div className="min-w-0">
+          <h1 className="text-xl font-bold tracking-tight break-words sm:text-2xl">
             Edit {document.type === "invoice" ? "Invoice" : "Quotation"} {document.number}
           </h1>
-          <p className="text-muted-foreground">
+          <p className="text-xs text-muted-foreground sm:text-sm">
             Make changes to your {document.type}
           </p>
         </div>

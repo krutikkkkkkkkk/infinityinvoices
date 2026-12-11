@@ -1,5 +1,6 @@
 "use client"
 
+import { useEffect } from "react"
 import Link from "next/link"
 import { usePathname, useRouter } from "next/navigation"
 import { authClient } from "@/lib/auth/client"
@@ -23,6 +24,7 @@ import {
   ExchangeIcon,
   Activity01Icon,
   Bug01Icon,
+  AiChat02Icon,
 } from "@hugeicons/core-free-icons"
 import { ChevronUp } from "lucide-react"
 import {
@@ -36,6 +38,7 @@ import {
   SidebarMenu,
   SidebarMenuButton,
   SidebarMenuItem,
+  useSidebar,
 } from "@/components/ui/sidebar"
 import {
   DropdownMenu,
@@ -47,6 +50,7 @@ import {
 import { Badge } from "@/components/ui/badge"
 import { cn } from "@/lib/utils"
 import { CURRENCIES } from "@/lib/types"
+import { MCP_SETTINGS_HREF } from "@/lib/mcp/dashboard-links"
 
 const mainNavItems = [
   { href: "/dashboard", label: "Dashboard", icon: Home01Icon },
@@ -65,14 +69,24 @@ const toolsNavItems = [
   { href: "/dashboard/bug-report", label: "Report Bug", icon: Bug01Icon },
 ]
 
+// Shown in Tools only while the MCP server is on (see lib/mcp/auth.ts). It opens the connect card on
+// the Settings page, so "Settings" is the item that highlights there.
+const mcpNavItem = { href: MCP_SETTINGS_HREF, label: "AI assistants", icon: AiChat02Icon }
+
 const accountNavItems = [
   { href: "/dashboard/settings", label: "Settings", icon: Settings01Icon },
 ]
 
-export function AppSidebar({ user, profile }: { user: AuthUser; profile?: any }) {
+export function AppSidebar({ user, profile, mcpEnabled = false }: { user: AuthUser; profile?: any; mcpEnabled?: boolean }) {
   const pathname = usePathname()
   const router = useRouter()
   const { isPro, isLifetime } = useSubscription()
+  const { setOpenMobile } = useSidebar()
+
+  // On phones the sidebar is a sheet over the page; close it once a link has navigated.
+  useEffect(() => {
+    setOpenMobile(false)
+  }, [pathname, setOpenMobile])
 
   // Get currency symbol and code for sidebar display
   const defaultCurrency = profile?.default_currency || "INR"
@@ -138,7 +152,7 @@ export function AppSidebar({ user, profile }: { user: AuthUser; profile?: any })
           <SidebarGroupLabel>Tools</SidebarGroupLabel>
           <SidebarGroupContent>
             <SidebarMenu>
-              {toolsNavItems.map((item) => (
+              {(mcpEnabled ? [...toolsNavItems, mcpNavItem] : toolsNavItems).map((item) => (
                 <SidebarMenuItem key={item.href}>
                   <SidebarMenuButton
                     asChild

@@ -81,7 +81,7 @@ export function SettingsForm({ profile, accountEmail }: SettingsFormProps) {
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
-          <div className="grid gap-4 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div className="space-y-2">
               <Label htmlFor="company_name">Company Name</Label>
               <Input
@@ -192,7 +192,7 @@ export function SettingsForm({ profile, accountEmail }: SettingsFormProps) {
             {/* Bank Details */}
             <div className="space-y-4">
               <h4 className="text-sm font-medium">Bank Transfer</h4>
-              <div className="grid gap-4 sm:grid-cols-2">
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <div className="space-y-2">
                   <Label htmlFor="bank_name">Bank Name</Label>
                   <Input
@@ -255,7 +255,7 @@ export function SettingsForm({ profile, accountEmail }: SettingsFormProps) {
           {/* Financial & Currency Settings */}
           <div className="space-y-4 pt-4 border-t">
             <h4 className="text-sm font-medium">Financial Settings</h4>
-            <div className="grid gap-4 sm:grid-cols-2">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div className="space-y-2">
                 <Label htmlFor="financial_year_start">Financial Year Start Month</Label>
                 <Select value={formData.financial_year_start} onValueChange={(value) => setFormData((prev) => ({ ...prev, financial_year_start: value }))}>
@@ -310,7 +310,7 @@ export function SettingsForm({ profile, accountEmail }: SettingsFormProps) {
                 Moving from another tool or starting a new financial year? Choose your own prefix and the number to start from.
               </p>
             </div>
-            <div className="grid gap-4 sm:grid-cols-2">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div className="space-y-2">
                 <Label htmlFor="invoice_prefix">Invoice Prefix</Label>
                 <Input

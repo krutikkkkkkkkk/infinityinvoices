@@ -1,6 +1,7 @@
 "use client"
 
 import { TableCell, TableRow } from "@/components/ui/table"
+import { Item, ItemActions, ItemContent, ItemDescription, ItemTitle } from "@/components/ui/item"
 import { StatusSelect } from "@/components/dashboard/status-select"
 import { Button } from "@/components/ui/button"
 import {
@@ -27,6 +28,7 @@ import type { Document } from "@/lib/types"
 import { CURRENCIES } from "@/lib/types"
 import { formatDate } from "@/lib/format"
 import { getInvoiceBalance } from "@/lib/invoice-balance"
+import { cn } from "@/lib/utils"
 
 function formatCurrency(amount: number, currency: string) {
   const currencyData = CURRENCIES.find((c) => c.value === currency)
@@ -38,12 +40,11 @@ function formatCurrency(amount: number, currency: string) {
   return symbol + formatted
 }
 
-export function InvoiceTableRow({ invoice }: { invoice: Document }) {
+function useInvoiceRowActions(invoice: Document) {
   const [isPending, startTransition] = useTransition()
   const router = useRouter()
-  const balance = getInvoiceBalance(invoice)
 
-  const handleDuplicate = () => {
+  const duplicate = () => {
     startTransition(async () => {
       try {
         await duplicateDocument(invoice.id)
@@ -53,7 +54,7 @@ export function InvoiceTableRow({ invoice }: { invoice: Document }) {
     })
   }
 
-  const handleDelete = () => {
+  const remove = () => {
     startTransition(async () => {
       try {
         await deleteDocument(invoice.id)
@@ -63,6 +64,67 @@ export function InvoiceTableRow({ invoice }: { invoice: Document }) {
       }
     })
   }
+
+  return { isPending, duplicate, remove }
+}
+
+function InvoiceRowMenu({
+  invoice,
+  onDuplicate,
+  onDelete,
+  className,
+}: {
+  invoice: Document
+  onDuplicate: () => void
+  onDelete: () => void
+  className?: string
+}) {
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <Button variant="ghost" size="icon" className={cn("h-8 w-8", className)}>
+          <HugeiconsIcon icon={MoreHorizontalIcon} size={16} />
+          <span className="sr-only">Actions for {invoice.number}</span>
+        </Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end">
+        <DropdownMenuItem asChild>
+          <Link href={`/dashboard/documents/${invoice.id}`}>
+            <HugeiconsIcon icon={PencilEdit01Icon} size={14} className="mr-2" />
+            Edit
+          </Link>
+        </DropdownMenuItem>
+        <DropdownMenuItem asChild>
+          <Link href={`/dashboard/documents/${invoice.id}?tab=preview`}>
+            <HugeiconsIcon icon={InvoiceIcon} size={14} className="mr-2" />
+            Preview
+          </Link>
+        </DropdownMenuItem>
+        <DropdownMenuSeparator />
+        <DropdownMenuItem onClick={onDuplicate}>
+          <HugeiconsIcon icon={Copy01Icon} size={14} className="mr-2" />
+          Duplicate
+        </DropdownMenuItem>
+        <DropdownMenuItem asChild>
+          <Link href={`/api/documents/pdf?id=${invoice.id}`} target="_blank" rel="noopener">
+            <HugeiconsIcon icon={Download01Icon} size={14} className="mr-2" />
+            Download PDF
+          </Link>
+        </DropdownMenuItem>
+        <DropdownMenuSeparator />
+        <DropdownMenuItem onClick={onDelete} className="text-destructive focus:text-destructive">
+          <HugeiconsIcon icon={Delete01Icon} size={14} className="mr-2" />
+          Delete
+        </DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
+  )
+}
+
+/** One invoice as a table row, for containers wide enough to show the columns. */
+export function InvoiceTableRow({ invoice }: { invoice: Document }) {
+  const { isPending, duplicate, remove } = useInvoiceRowActions(invoice)
+  const balance = getInvoiceBalance(invoice)
 
   return (
     <TableRow className={isPending ? "opacity-50" : ""}>
@@ -74,14 +136,14 @@ export function InvoiceTableRow({ invoice }: { invoice: Document }) {
           {invoice.number}
         </Link>
       </TableCell>
-      <TableCell>{invoice.client_name || "-"}</TableCell>
+      <TableCell className="max-w-56 truncate">{invoice.client_name || "-"}</TableCell>
       <TableCell>
         <StatusSelect documentId={invoice.id} currentStatus={invoice.status} compact />
       </TableCell>
       <TableCell>
         {formatDate(invoice.issue_date)}
       </TableCell>
-      <TableCell>
+      <TableCell className="hidden @4xl:table-cell">
         {formatDate(invoice.due_date)}
       </TableCell>
       <TableCell className="text-right">
@@ -91,45 +153,42 @@ export function InvoiceTableRow({ invoice }: { invoice: Document }) {
         )}
       </TableCell>
       <TableCell className="text-right">
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <Button variant="ghost" size="icon" className="h-8 w-8">
-              <HugeiconsIcon icon={MoreHorizontalIcon} size={16} />
-              <span className="sr-only">Actions</span>
-            </Button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="end">
-            <DropdownMenuItem asChild>
-              <Link href={`/dashboard/documents/${invoice.id}`}>
-                <HugeiconsIcon icon={PencilEdit01Icon} size={14} className="mr-2" />
-                Edit
-              </Link>
-            </DropdownMenuItem>
-            <DropdownMenuItem asChild>
-              <Link href={`/dashboard/documents/${invoice.id}?tab=preview`}>
-                <HugeiconsIcon icon={InvoiceIcon} size={14} className="mr-2" />
-                Preview
-              </Link>
-            </DropdownMenuItem>
-            <DropdownMenuSeparator />
-            <DropdownMenuItem onClick={handleDuplicate}>
-              <HugeiconsIcon icon={Copy01Icon} size={14} className="mr-2" />
-              Duplicate
-            </DropdownMenuItem>
-            <DropdownMenuItem asChild>
-              <Link href={`/api/documents/pdf?id=${invoice.id}`} target="_blank" rel="noopener">
-                <HugeiconsIcon icon={Download01Icon} size={14} className="mr-2" />
-                Download PDF
-              </Link>
-            </DropdownMenuItem>
-            <DropdownMenuSeparator />
-            <DropdownMenuItem onClick={handleDelete} className="text-destructive focus:text-destructive">
-              <HugeiconsIcon icon={Delete01Icon} size={14} className="mr-2" />
-              Delete
-            </DropdownMenuItem>
-          </DropdownMenuContent>
-        </DropdownMenu>
+        <InvoiceRowMenu invoice={invoice} onDuplicate={duplicate} onDelete={remove} />
       </TableCell>
     </TableRow>
+  )
+}
+
+/** The same invoice as a stacked list item, for phones and other narrow containers. */
+export function InvoiceListItem({ invoice }: { invoice: Document }) {
+  const { isPending, duplicate, remove } = useInvoiceRowActions(invoice)
+  const balance = getInvoiceBalance(invoice)
+
+  return (
+    <Item size="sm" role="listitem" className={cn("flex-nowrap items-start gap-2 rounded-none px-3", isPending && "opacity-50")}>
+      <ItemContent className="min-w-0 gap-0.5">
+        <ItemTitle className="w-full">
+          <Link href={`/dashboard/documents/${invoice.id}`} className="truncate hover:underline">
+            {invoice.client_name || invoice.number}
+          </Link>
+        </ItemTitle>
+        {invoice.client_name && <ItemDescription className="truncate text-xs">{invoice.number}</ItemDescription>}
+        <ItemDescription className="truncate text-xs">
+          {invoice.due_date ? `Due ${formatDate(invoice.due_date)}` : `Issued ${formatDate(invoice.issue_date)}`}
+        </ItemDescription>
+      </ItemContent>
+      <ItemContent className="items-end gap-1.5">
+        <div className="text-right">
+          <p className="font-medium tabular-nums">{formatCurrency(Number(invoice.grand_total), invoice.currency)}</p>
+          {balance.isPartial && invoice.status !== "cancelled" && (
+            <p className="text-xs text-muted-foreground tabular-nums">{formatCurrency(balance.remaining, invoice.currency)} due</p>
+          )}
+        </div>
+        <StatusSelect documentId={invoice.id} currentStatus={invoice.status} compact />
+      </ItemContent>
+      <ItemActions>
+        <InvoiceRowMenu invoice={invoice} onDuplicate={duplicate} onDelete={remove} className="size-9 -mr-1.5" />
+      </ItemActions>
+    </Item>
   )
 }

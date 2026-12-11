@@ -6,6 +6,7 @@ import { formatDate, formatMoney, type DocumentWithItems } from "@/lib/generate-
 import { renderDocumentPdf } from "@/lib/pdf/render"
 import { getInvoiceBalance } from "@/lib/invoice-balance"
 import { buildReminderEmail, senderFrom } from "@/lib/email/templates"
+import { UserError } from "@/lib/services/errors"
 
 /**
  * Sends a payment reminder email (with the invoice PDF attached) for one invoice.
@@ -19,15 +20,15 @@ export async function sendInvoiceReminder(userId: string, documentId: string) {
     .where(eq(subscriptions.user_id, userId))
     .limit(1)
   // Email sending is only available on paid plans (Pro / Lifetime)
-  if (!hasPaidPlan(subscription)) throw new Error("Payment reminders require an active Pro or Lifetime plan")
+  if (!hasPaidPlan(subscription)) throw new UserError("Payment reminders require an active Pro or Lifetime plan")
 
   const document = await db.query.documents.findFirst({
     where: and(eq(documents.id, documentId), eq(documents.user_id, userId), eq(documents.type, "invoice")),
     with: { line_items: { orderBy: [asc(lineItems.sort_order)] } },
   })
-  if (!document) throw new Error("Invoice not found")
-  if (!document.client_email) throw new Error("This invoice has no client email")
-  if (document.status === "paid" || document.status === "cancelled") throw new Error("Reminders cannot be sent for paid or cancelled invoices")
+  if (!document) throw new UserError("Invoice not found")
+  if (!document.client_email) throw new UserError("This invoice has no client email")
+  if (document.status === "paid" || document.status === "cancelled") throw new UserError("Reminders cannot be sent for paid or cancelled invoices")
 
   const [[profile], resend] = await Promise.all([
     db.select().from(profiles).where(eq(profiles.id, userId)).limit(1),
@@ -37,7 +38,7 @@ export async function sendInvoiceReminder(userId: string, documentId: string) {
   const dueDate = document.due_date ? new Date(document.due_date) : null
   const daysOverdue = dueDate ? Math.max(0, Math.floor((Date.now() - dueDate.getTime()) / 86_400_000)) : 0
   const usage = await consumeUsage(userId, "email")
-  if (!usage.allowed) throw new Error(`You've reached your monthly limit of ${usage.limit} emails`)
+  if (!usage.allowed) throw new UserError(`You've reached your monthly limit of ${usage.limit} emails`)
 
   const rendered = await renderDocumentPdf(document as DocumentWithItems, profile, "classic")
   const companyName = profile?.company_name?.trim() || "Your Company"

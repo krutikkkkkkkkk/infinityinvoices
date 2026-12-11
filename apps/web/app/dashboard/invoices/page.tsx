@@ -1,3 +1,4 @@
+import { Fragment } from "react"
 import { getCurrentUser } from "@/lib/auth/server"
 import { listDocuments } from "@/lib/document-list"
 import { Card, CardContent } from "@/components/ui/card"
@@ -16,7 +17,9 @@ import type { Document } from "@/lib/types"
 import { InvoiceFilters } from "@/components/dashboard/invoice-filters"
 import { getProfile } from "@/lib/dashboard/overview"
 import { resolveDateFilter } from "@/lib/date-range"
-import { InvoiceTableRow } from "@/components/dashboard/invoice-table-row"
+import { InvoiceListItem, InvoiceTableRow } from "@/components/dashboard/invoice-table-row"
+import { ListPagination } from "@/components/dashboard/list-pagination"
+import { ItemGroup, ItemSeparator } from "@/components/ui/item"
 
 const PAGE_SIZE = 20
 
@@ -53,8 +56,6 @@ export default async function InvoicesPage({
   const fyStartMonth = profile?.financial_year_start || 4
   const { range, from, to } = resolveDateFilter(params, fyStartMonth)
 
-  const offset = (page - 1) * PAGE_SIZE
-
   const { rows: invoices, total: count } = await listDocuments({
     userId: user.id,
     type: "invoice",
@@ -81,7 +82,7 @@ export default async function InvoicesPage({
             {totalCount} invoice{totalCount !== 1 ? "s" : ""} total
           </p>
         </div>
-        <div className="flex gap-2">
+        <div className="grid grid-cols-2 gap-2 sm:flex">
           <Button asChild variant="outline">
             <Link href="/dashboard/invoices/import">
               <HugeiconsIcon icon={FileImportIcon} size={16} className="mr-2" />
@@ -109,87 +110,54 @@ export default async function InvoicesPage({
         tax={tax}
       />
 
-      <Card>
-        <CardContent className="p-0 overflow-x-auto">
+      {/* The card is a size container: the list or the table is chosen by the room the card
+          actually has, so it adapts to the sidebar opening and closing as well as to the screen. */}
+      <Card className="@container py-1.5 md:py-6">
+        <CardContent className="p-0">
           {invoices && invoices.length > 0 ? (
             <>
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead className="text-xs sm:text-sm">Number</TableHead>
-                    <TableHead className="text-xs sm:text-sm">Client</TableHead>
-                    <TableHead className="text-xs sm:text-sm">Status</TableHead>
-                    <TableHead className="text-xs sm:text-sm">Issue Date</TableHead>
-                    <TableHead className="text-xs sm:text-sm hidden md:table-cell">Due Date</TableHead>
-                    <TableHead className="text-right text-xs sm:text-sm">Amount</TableHead>
-                    <TableHead className="text-right w-12 sm:w-[50px]">Actions</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {(invoices as Document[]).map((invoice) => (
-                    <InvoiceTableRow key={invoice.id} invoice={invoice} />
-                  ))}
-                </TableBody>
-              </Table>
+              <ItemGroup className="@3xl:hidden">
+                {(invoices as Document[]).map((invoice, i) => (
+                  <Fragment key={invoice.id}>
+                    {i > 0 && <ItemSeparator />}
+                    <InvoiceListItem invoice={invoice} />
+                  </Fragment>
+                ))}
+              </ItemGroup>
 
-              {/* Pagination */}
-              {totalPages > 1 && (
-                <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between border-t px-3 sm:px-4 py-3 gap-3 sm:gap-0">
-                  <p className="text-xs sm:text-sm text-muted-foreground">
-                    Showing {offset + 1}-{Math.min(offset + PAGE_SIZE, totalCount)} of {totalCount}
-                  </p>
-                  <div className="flex items-center gap-1 sm:gap-2">
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      asChild
-                      disabled={page <= 1}
-                    >
-                      <Link
-                        href={buildPageUrl(params, page - 1)}
-                        aria-disabled={page <= 1}
-                        className={page <= 1 ? "pointer-events-none opacity-50" : ""}
-                      >
-                        Previous
-                      </Link>
-                    </Button>
-                    <div className="flex items-center gap-1">
-                      {generatePageNumbers(page, totalPages).map((p, i) =>
-                        p === "..." ? (
-                          <span key={`ellipsis-${i}`} className="px-2 text-sm text-muted-foreground">...</span>
-                        ) : (
-                          <Button
-                            key={p}
-                            variant={p === page ? "default" : "outline"}
-                            size="sm"
-                            className="h-8 w-8 p-0"
-                            asChild
-                          >
-                            <Link href={buildPageUrl(params, p as number)}>{p}</Link>
-                          </Button>
-                        )
-                      )}
-                    </div>
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      asChild
-                      disabled={page >= totalPages}
-                    >
-                      <Link
-                        href={buildPageUrl(params, page + 1)}
-                        aria-disabled={page >= totalPages}
-                        className={page >= totalPages ? "pointer-events-none opacity-50" : ""}
-                      >
-                        Next
-                      </Link>
-                    </Button>
-                  </div>
-                </div>
-              )}
+              <div className="hidden @3xl:block">
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>Number</TableHead>
+                      <TableHead>Client</TableHead>
+                      <TableHead>Status</TableHead>
+                      <TableHead>Issue Date</TableHead>
+                      <TableHead className="hidden @4xl:table-cell">Due Date</TableHead>
+                      <TableHead className="text-right">Amount</TableHead>
+                      <TableHead className="w-12 text-right">
+                        <span className="sr-only">Actions</span>
+                      </TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {(invoices as Document[]).map((invoice) => (
+                      <InvoiceTableRow key={invoice.id} invoice={invoice} />
+                    ))}
+                  </TableBody>
+                </Table>
+              </div>
+
+              <ListPagination
+                page={page}
+                totalPages={totalPages}
+                totalCount={totalCount}
+                pageSize={PAGE_SIZE}
+                hrefFor={(p) => buildPageUrl(params, p)}
+              />
             </>
           ) : (
-            <div className="flex flex-col items-center justify-center py-12 text-center">
+            <div className="flex flex-col items-center justify-center px-4 py-12 text-center">
               <HugeiconsIcon icon={InvoiceIcon} size={48} className="text-muted-foreground/50 mb-4" />
               <h3 className="text-lg font-medium">
                 {search || status !== "all" || from || to ? "No invoices match your filters" : "No invoices yet"}
@@ -232,22 +200,4 @@ function buildPageUrl(
   if (params.tax && params.tax !== "all") sp.set("tax", params.tax)
   const qs = sp.toString()
   return `/dashboard/invoices${qs ? `?${qs}` : ""}`
-}
-
-function generatePageNumbers(current: number, total: number): (number | string)[] {
-  if (total <= 7) return Array.from({ length: total }, (_, i) => i + 1)
-
-  const pages: (number | string)[] = [1]
-
-  if (current > 3) pages.push("...")
-
-  const start = Math.max(2, current - 1)
-  const end = Math.min(total - 1, current + 1)
-
-  for (let i = start; i <= end; i++) pages.push(i)
-
-  if (current < total - 2) pages.push("...")
-
-  pages.push(total)
-  return pages
 }

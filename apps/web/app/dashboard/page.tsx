@@ -8,9 +8,12 @@ import { Button } from "@/components/ui/button"
 import { DashboardOverview } from "@/components/dashboard/overview"
 import { RecentDocuments } from "@/components/dashboard/recent-documents"
 import { OverviewSkeleton, TableCardSkeleton } from "@/components/dashboard/overview-skeletons"
+import { McpBanner } from "@/components/dashboard/mcp-banner"
 import { ProfileCompletionBanner, ProfileCompletionCard, PROFILE_BANNER_COOKIE } from "@/components/dashboard/profile-completion-card"
 import { getCurrentUser, getOverviewData, getProfile, getRecentDocuments } from "@/lib/dashboard/overview"
 import { resolveDashboardPeriod, type DashboardPeriod } from "@/lib/date-range"
+import { isMcpEnabled } from "@/lib/mcp/auth"
+import { MCP_BANNER_COOKIE } from "@/lib/mcp/dashboard-links"
 import type { Profile } from "@/lib/types"
 
 export const metadata = { title: "Dashboard · Infinity Invoices" }
@@ -25,6 +28,7 @@ export default async function DashboardPage({
 
   const [profile, cookieStore, params] = await Promise.all([getProfile(user.id), cookies(), searchParams])
   const bannerDismissed = cookieStore.get(PROFILE_BANNER_COOKIE)?.value === "1"
+  const showMcpBanner = isMcpEnabled() && cookieStore.get(MCP_BANNER_COOKIE)?.value !== "1"
   const period = resolveDashboardPeriod(params, profile?.financial_year_start || 4)
 
   return (
@@ -55,6 +59,8 @@ export default async function DashboardPage({
       </header>
 
       <ProfileNudge profile={profile} bannerDismissed={bannerDismissed} />
+
+      {showMcpBanner && <McpBanner />}
 
       <Suspense fallback={<OverviewSkeleton />}>
         <OverviewSection userId={user.id} profile={profile} period={period} />

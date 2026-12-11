@@ -25,7 +25,7 @@ export default async function InvoicePresetsPage() {
 
   return <div className="flex flex-col gap-6">
     <div><h1 className="text-2xl font-bold tracking-tight">Invoice presets</h1><p className="text-muted-foreground">Start invoices with reusable clients, line items, taxes, terms, and payment details.</p></div>
-    {presets?.length ? <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">{presets.map((preset) => {
+    {presets?.length ? <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">{presets.map((preset) => {
       const data = preset.data as { client_name?: string; line_items?: unknown[]; currency?: string; style?: unknown }
       return <Card key={preset.id}><CardHeader><CardTitle className="text-base">{preset.name}</CardTitle><CardDescription>{data.client_name || "No client"} · {data.line_items?.length || 0} line items · {data.currency || "INR"}{data.style ? <> · <PresetLook style={data.style} /></> : null}</CardDescription></CardHeader><CardContent className="flex items-center justify-between gap-3"><Button asChild size="sm"><Link href={`/dashboard/documents/new?type=invoice&preset=${preset.id}`}>Use preset</Link></Button><DeletePresetButton id={preset.id} /></CardContent></Card>
     })}</div> : <Card><CardContent className="flex flex-col items-center gap-3 py-12 text-center"><p className="font-medium">No presets yet</p><p className="max-w-md text-sm text-muted-foreground">Open an existing invoice and choose “Save as preset” to create your first reusable setup.</p><Button asChild><Link href="/dashboard/documents/new?type=invoice">Create invoice</Link></Button></CardContent></Card>}

@@ -1,4 +1,5 @@
 import { ChevronDown } from "lucide-react"
+import { MCP_FAQ, MCP_LIVE } from "@/lib/mcp"
 import { LIFETIME_PRICE } from "@/lib/plans"
 import { InView } from "./motion"
 import { Section, SectionHeading } from "./section"
@@ -48,6 +49,7 @@ export const HOME_FAQS: FaqItem[] = [
     q: "Can I turn a quotation into an invoice?",
     a: "Yes. Once a client accepts a quotation, convert it to an invoice in one click. The client, line items and taxes carry over.",
   },
+  ...(MCP_LIVE ? [MCP_FAQ] : []),
 ]
 
 export function Faq({ faqs = HOME_FAQS, title = "Questions, answered" }: { faqs?: readonly FaqItem[]; title?: string }) {

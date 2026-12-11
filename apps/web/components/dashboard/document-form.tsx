@@ -268,7 +268,7 @@ const addLineItem = () => {
         <CardHeader>
           <CardTitle>Document Information</CardTitle>
         </CardHeader>
-        <CardContent className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <CardContent className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
           <div className="space-y-2">
             <Label htmlFor="number">{type === "invoice" ? "Invoice" : "Quotation"} Number</Label>
             <Input
@@ -380,7 +380,7 @@ const addLineItem = () => {
               </Select>
             </div>
           )}
-          <div className="grid gap-4 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div className="space-y-2">
               <Label htmlFor="client_name">Client Name</Label>
               <Input
@@ -491,7 +491,7 @@ const addLineItem = () => {
             const taxMultiplier = formData.include_tax ? (1 + item.tax_percent / 100) : 1
             const lineTotal = item.quantity * item.rate * taxMultiplier
             return (
-              <div key={index} className={`grid gap-2 items-start border p-3 rounded-lg lg:border-0 lg:p-0 ${formData.include_tax ? "lg:grid-cols-12" : "lg:grid-cols-10"}`}>
+              <div key={index} className={`grid grid-cols-1 gap-2 items-start border p-3 rounded-lg lg:border-0 lg:p-0 ${formData.include_tax ? "lg:grid-cols-12" : "lg:grid-cols-10"}`}>
                 <div className="space-y-2 lg:col-span-4">
                   <div className="space-y-1">
                     <Label htmlFor={`item-title-${index}`} className="lg:hidden">Item title</Label>
@@ -641,7 +641,7 @@ const addLineItem = () => {
       </Card>
 
       {/* Payment & Notes */}
-      <div className="grid gap-6 lg:grid-cols-2">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
         {/* Payment Information - Only for Invoices */}
         {type === "invoice" && (
         <Card>
@@ -686,7 +686,7 @@ const addLineItem = () => {
             {formData.payment_methods?.includes("bank") && (
               <div className="space-y-4 rounded-lg border p-4">
                 <h4 className="font-medium text-sm">Bank Details</h4>
-                <div className="grid gap-4 sm:grid-cols-2">
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                   <div className="space-y-2">
                     <Label htmlFor="bank_name">Bank Name</Label>
                     <Input

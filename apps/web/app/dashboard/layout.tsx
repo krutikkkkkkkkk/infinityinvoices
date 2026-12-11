@@ -8,6 +8,7 @@ import { SidebarProvider, SidebarInset } from "@/components/ui/sidebar"
 import { Toaster } from "@/components/ui/sonner"
 import { ensureProfile } from "@/lib/auth/server"
 import { getCurrentUser, getProfile } from "@/lib/dashboard/overview"
+import { isMcpEnabled } from "@/lib/mcp/auth"
 
 export default async function DashboardLayout({
   children,
@@ -35,7 +36,7 @@ export default async function DashboardLayout({
       >
         Skip to content
       </a>
-      <AppSidebar user={user} profile={profile} />
+      <AppSidebar user={user} profile={profile} mcpEnabled={isMcpEnabled()} />
       <SidebarInset className="bg-background flex flex-col h-svh w-full min-w-0">
         {showGitHubBanner && <GitHubBanner />}
         <DashboardTopBar />
