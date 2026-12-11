@@ -4,7 +4,13 @@ import { revalidatePath } from "next/cache"
 import { and, clients, db, eq } from "@infinity/db"
 import { requireUser } from "@/lib/auth/server"
 import { getPlanForUser } from "@/lib/plan-server"
-import { addClientForUser, canUseAutoReminders, updateClientForUser, type ClientInput } from "@/lib/services/clients"
+import {
+  addClientForUser,
+  canUseAutoReminders,
+  deleteClientForUser,
+  updateClientForUser,
+  type ClientInput,
+} from "@/lib/services/clients"
 
 export type { ClientInput }
 
@@ -53,13 +59,9 @@ export async function setClientAutoReminder(clientId: string, enabled: boolean):
 
 export async function deleteClient(clientId: string): Promise<Result> {
   const user = await requireUser()
-
-  // Documents keep the client details printed on them; client_id is set to null by the FK
-  const deleted = await db
-    .delete(clients)
-    .where(and(eq(clients.id, clientId), eq(clients.user_id, user.id)))
-    .returning({ id: clients.id })
-  if (!deleted.length) return { error: "Client not found" }
+  // Refused while the client has a paid invoice
+  const { error } = await deleteClientForUser(user.id, clientId)
+  if (error) return { error }
 
   revalidateClients(clientId)
   return {}

@@ -1,6 +1,6 @@
 import "server-only"
 
-import { and, clients, db, eq } from "@infinity/db"
+import { and, clients, db, documents, eq, isNull, notExists, or } from "@infinity/db"
 import { getPlanForUser } from "@/lib/plan-server"
 import { canAddClient, PRO_PLAN, type Plan } from "@/lib/plans"
 
@@ -75,4 +75,47 @@ export async function updateClientForUser(userId: string, clientId: string, inpu
   if (!updated.length) return { error: "Client not found" }
 
   return { id: clientId }
+}
+
+/**
+ * Deletes a client, unless they have a paid invoice: those clients are kept so the money received
+ * stays tied to who paid it.
+ *
+ * A client's invoices are the ones linked by id plus older ones that only carry the client's name,
+ * the same set the client page shows. Other documents keep the client details printed on them;
+ * their client_id is set to null by the foreign key.
+ */
+export async function deleteClientForUser(userId: string, clientId: string): Promise<Result> {
+  const [client] = await db
+    .select({ name: clients.name })
+    .from(clients)
+    .where(and(eq(clients.id, clientId), eq(clients.user_id, userId)))
+    .limit(1)
+  if (!client) return { error: "Client not found" }
+
+  const paidInvoices = and(
+    eq(documents.user_id, userId),
+    eq(documents.type, "invoice"),
+    eq(documents.status, "paid"),
+    or(eq(documents.client_id, clientId), and(isNull(documents.client_id), eq(documents.client_name, client.name)))
+  )
+
+  // The check is part of the delete itself, so an invoice marked paid in between can't slip through
+  const deleted = await db
+    .delete(clients)
+    .where(
+      and(
+        eq(clients.id, clientId),
+        eq(clients.user_id, userId),
+        notExists(db.select({ id: documents.id }).from(documents).where(paidInvoices))
+      )
+    )
+    .returning({ id: clients.id })
+  if (deleted.length) return { id: clientId }
+
+  const paidCount = await db.$count(documents, paidInvoices)
+  if (!paidCount) return { error: "Client not found" }
+  return {
+    error: `${client.name} has ${paidCount} paid ${paidCount === 1 ? "invoice" : "invoices"}, so this client can't be deleted.`,
+  }
 }

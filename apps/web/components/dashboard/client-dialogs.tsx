@@ -202,7 +202,7 @@ export function DeleteClientDialog({
           <AlertDialogTitle>Delete {client?.name}?</AlertDialogTitle>
           <AlertDialogDescription>
             The client is removed from your list. Their existing invoices and quotations are kept, with the client
-            details already printed on them.
+            details already printed on them. A client with a paid invoice can&apos;t be deleted.
           </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
