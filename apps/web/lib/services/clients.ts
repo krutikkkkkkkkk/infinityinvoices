@@ -1,6 +1,6 @@
 import "server-only"
 
-import { and, clients, db, documents, eq, isNull, notExists, or } from "@infinity/db"
+import { and, clients, db, documents, eq, gt, isNull, notExists, or } from "@infinity/db"
 import { getPlanForUser } from "@/lib/plan-server"
 import { canAddClient, PRO_PLAN, type Plan } from "@/lib/plans"
 
@@ -78,8 +78,8 @@ export async function updateClientForUser(userId: string, clientId: string, inpu
 }
 
 /**
- * Deletes a client, unless they have a paid invoice: those clients are kept so the money received
- * stays tied to who paid it.
+ * Deletes a client, unless they have an invoice with money received on it (paid, or partly paid):
+ * those clients are kept so the money received stays tied to who paid it.
  *
  * A client's invoices are the ones linked by id plus older ones that only carry the client's name,
  * the same set the client page shows. Other documents keep the client details printed on them;
@@ -96,7 +96,8 @@ export async function deleteClientForUser(userId: string, clientId: string): Pro
   const paidInvoices = and(
     eq(documents.user_id, userId),
     eq(documents.type, "invoice"),
-    eq(documents.status, "paid"),
+    // Partly paid invoices stay sent / overdue but have amount_paid recorded
+    or(eq(documents.status, "paid"), gt(documents.amount_paid, 0)),
     or(eq(documents.client_id, clientId), and(isNull(documents.client_id), eq(documents.client_name, client.name)))
   )
 
@@ -116,6 +117,6 @@ export async function deleteClientForUser(userId: string, clientId: string): Pro
   const paidCount = await db.$count(documents, paidInvoices)
   if (!paidCount) return { error: "Client not found" }
   return {
-    error: `${client.name} has ${paidCount} paid ${paidCount === 1 ? "invoice" : "invoices"}, so this client can't be deleted.`,
+    error: `${client.name} has ${paidCount} paid or partly paid ${paidCount === 1 ? "invoice" : "invoices"}, so this client can't be deleted.`,
   }
 }

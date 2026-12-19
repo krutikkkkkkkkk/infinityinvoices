@@ -1,6 +1,6 @@
 import "server-only"
 
-import { and, creditNotes, db, desc, documents, eq, like, paymentRecords } from "@infinity/db"
+import { and, creditNotes, db, desc, documents, eq, like, paymentRecords, sql } from "@infinity/db"
 import { roundMoney } from "@/lib/invoice-balance"
 import { syncInvoiceSettlement } from "@/lib/invoice-settlement"
 import { UserError } from "@/lib/services/errors"
@@ -73,7 +73,8 @@ async function nextCreditNoteNumber(userId: string) {
     .select({ number: creditNotes.number })
     .from(creditNotes)
     .where(and(eq(creditNotes.user_id, userId), like(creditNotes.number, "CN-%")))
-    .orderBy(desc(creditNotes.number))
+    // By length first: as text, "-10000" sorts below "-9999"
+    .orderBy(desc(sql`length(${creditNotes.number})`), desc(creditNotes.number))
     .limit(1)
   const lastNumber = Number(String(last?.number || "").replace(/\D/g, "")) || 0
   return `CN-${String(lastNumber + 1).padStart(4, "0")}`

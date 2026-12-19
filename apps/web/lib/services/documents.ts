@@ -1,9 +1,11 @@
 import "server-only"
 
-import { and, asc, clients, db, documents, eq, lineItems } from "@infinity/db"
+import { and, asc, clients, db, documents, eq, lateFeeApplications, lineItems } from "@infinity/db"
 import { getNextDocumentNumber } from "@/lib/document-number-server"
 import { isTemplateType } from "@/lib/generate-document-html"
 import { parseTemplateColors } from "@/lib/document-style"
+import { roundMoney } from "@/lib/invoice-balance"
+import { syncInvoiceSettlement } from "@/lib/invoice-settlement"
 import { getPlanForUser } from "@/lib/plan-server"
 import { CURRENCIES, type DocumentFormData, type DocumentStatus } from "@/lib/types"
 import { consumeUsage } from "@/lib/usage"
@@ -120,8 +122,24 @@ async function assertValidDocumentInput(userId: string, formData: DocumentFormDa
   }
 }
 
-/** Copies a document's content into a new draft (duplicate / quotation → invoice). */
-function copyOf(source: DocumentRow, userId: string, type: DocumentRow["type"], number: string) {
+/**
+ * The late fee the cron added to an invoice's grand_total, or 0. The fee lives only in grand_total
+ * (not in the line items), so anything that recomputes or copies the total has to account for it.
+ */
+export async function appliedLateFee(userId: string, documentId: string) {
+  const [fee] = await db
+    .select({ amount: lateFeeApplications.amount })
+    .from(lateFeeApplications)
+    .where(and(eq(lateFeeApplications.document_id, documentId), eq(lateFeeApplications.user_id, userId)))
+    .limit(1)
+  return roundMoney(fee?.amount ?? 0)
+}
+
+/**
+ * Copies a document's content into a new draft (duplicate / quotation → invoice). `lateFee` is the
+ * fee applied to the source, left out of the copy: the new draft has no late fee of its own.
+ */
+function copyOf(source: DocumentRow, userId: string, type: DocumentRow["type"], number: string, lateFee = 0) {
   return {
     user_id: userId,
     type,
@@ -139,7 +157,8 @@ function copyOf(source: DocumentRow, userId: string, type: DocumentRow["type"], 
     tax_total: source.tax_total,
     discount_type: source.discount_type,
     discount_value: source.discount_value,
-    grand_total: source.grand_total,
+    grand_total: roundMoney(Number(source.grand_total) - lateFee),
+    include_tax: source.include_tax,
     notes: source.notes,
     terms: source.terms,
     payment_method: source.payment_method,
@@ -209,13 +228,15 @@ export async function createDocumentForUser(userId: string, formData: DocumentFo
 export async function updateDocumentForUser(userId: string, id: string, formData: DocumentFormData) {
   await assertValidDocumentInput(userId, formData)
   const { values, items } = documentValues(formData)
+  // A late fee already applied stays owed: it isn't a line item, so add it back to the new total
+  const lateFee = await appliedLateFee(userId, id)
 
   // Update document; the returned row proves it belongs to the user before line items are touched
   const updated = await db
     .update(documents)
-    .set(values)
+    .set(lateFee ? { ...values, grand_total: values.grand_total + lateFee } : values)
     .where(and(eq(documents.id, id), eq(documents.user_id, userId)))
-    .returning({ id: documents.id })
+    .returning({ id: documents.id, type: documents.type, amount_paid: documents.amount_paid, credit_total: documents.credit_total })
 
   if (updated.length === 0) {
     throw new UserError("Document not found")
@@ -226,6 +247,13 @@ export async function updateDocumentForUser(userId: string, id: string, formData
 
   if (formData.line_items.length > 0) {
     await db.insert(lineItems).values(items(id))
+  }
+
+  // A new total changes what is still owed: with payments or credits on record, recompute the
+  // status so a paid invoice whose total went up reopens (and one now covered becomes paid)
+  const [row] = updated
+  if (row.type === "invoice" && (Number(row.amount_paid) > 0 || Number(row.credit_total) > 0)) {
+    await syncInvoiceSettlement(userId, id)
   }
 }
 
@@ -246,12 +274,15 @@ export async function duplicateDocumentForUser(userId: string, id: string): Prom
   const { allowed, limit } = await consumeUsage(userId, usageType)
   if (!allowed) throw usageLimitError(limit, usageType)
 
-  const newNumber = await getNextDocumentNumber(userId, original.type)
+  const [newNumber, lateFee] = await Promise.all([
+    getNextDocumentNumber(userId, original.type),
+    appliedLateFee(userId, original.id),
+  ])
 
   // Create new document
   const [newDoc] = await db
     .insert(documents)
-    .values(copyOf(original, userId, original.type, newNumber))
+    .values(copyOf(original, userId, original.type, newNumber, lateFee))
     .returning({ id: documents.id })
 
   if (!newDoc) {

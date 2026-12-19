@@ -40,7 +40,7 @@ export default async function DashboardLayout({
       <SidebarInset className="bg-background flex flex-col h-svh w-full min-w-0">
         {showGitHubBanner && <GitHubBanner />}
         <DashboardTopBar />
-        <main id="main-content" tabIndex={-1} className="flex-1 overflow-auto p-3 sm:p-4 md:p-6 w-full outline-none">
+        <main id="main-content" tabIndex={-1} className="relative flex-1 overflow-auto p-3 sm:p-4 md:p-6 w-full outline-none">
           {children}
         </main>
       </SidebarInset>

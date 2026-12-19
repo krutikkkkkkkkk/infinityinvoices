@@ -1,9 +1,10 @@
 import { headers } from "next/headers"
-import { and, asc, clients, db, documents, eq, inArray, isNotNull, isNull, lateFeeApplications, lineItems, lt, lte, ne, or, recurringSchedules, sql, subscriptions } from "@infinity/db"
+import { and, asc, clients, db, documents, eq, inArray, isNotNull, isNull, lateFeeApplications, lineItems, lt, lte, or, recurringSchedules, sql, subscriptions } from "@infinity/db"
 import { consumeUsage } from "@/lib/usage"
 import { sendInvoiceReminder } from "@/lib/reminders"
 import { getInvoiceBalance, roundMoney } from "@/lib/invoice-balance"
 import { getNextDocumentNumber } from "@/lib/document-number-server"
+import { appliedLateFee } from "@/lib/services/documents"
 
 // Rendering a PDF per reminder is slow; give the job room beyond the default
 export const maxDuration = 300
@@ -84,7 +85,11 @@ export async function GET() {
       skippedOverLimit++
       continue
     }
-    const number = await getNextDocumentNumber(schedule.user_id, "invoice")
+    // A late fee on the source is in its grand_total only; each new draft starts without one
+    const [number, sourceLateFee] = await Promise.all([
+      getNextDocumentNumber(schedule.user_id, "invoice"),
+      appliedLateFee(schedule.user_id, source.id),
+    ])
     const issueDate = now.toISOString().slice(0, 10)
     const originalIssue = new Date(source.issue_date)
     const originalDue = source.due_date ? new Date(source.due_date) : null
@@ -95,7 +100,7 @@ export async function GET() {
       number, issue_date: issueDate,
       due_date: dueDate, status: "draft", currency: source.currency, subtotal: source.subtotal,
       tax_total: source.tax_total, discount_type: source.discount_type, discount_value: source.discount_value,
-      grand_total: source.grand_total, notes: source.notes, terms: source.terms,
+      grand_total: roundMoney(Number(source.grand_total) - sourceLateFee), notes: source.notes, terms: source.terms,
       payment_method: source.payment_method, upi_id: source.upi_id,
       payment_methods: source.payment_methods ?? [], payment_method_type: source.payment_method_type ?? null,
       paypal_email: source.paypal_email ?? null, bank_name: source.bank_name ?? null,
@@ -133,8 +138,8 @@ export async function GET() {
       eq(documents.type, "invoice"),
       isNotNull(documents.late_fee_type),
       lt(documents.due_date, today),
-      ne(documents.status, "paid"),
-      ne(documents.status, "cancelled"),
+      // Only invoices the client has received: a draft (never sent) can't be late
+      inArray(documents.status, ["sent", "overdue"]),
     ))
   let lateFeesApplied = 0
   for (const invoice of overdue) {
@@ -153,7 +158,7 @@ export async function GET() {
     if (applied.length) {
       await db
         .update(documents)
-        .set({ grand_total: Number(invoice.grand_total) + amount, status: "overdue" })
+        .set({ grand_total: roundMoney(Number(invoice.grand_total) + amount), status: "overdue" })
         .where(and(eq(documents.id, invoice.id), eq(documents.user_id, invoice.user_id)))
       lateFeesApplied++
     }

@@ -1,7 +1,7 @@
 "use server"
 
 import { revalidatePath } from "next/cache"
-import { and, asc, creditNotes, db, desc, documents, eq, invoicePresets, like, paymentRecords, recurringSchedules, refundNotes } from "@infinity/db"
+import { and, asc, creditNotes, db, desc, documents, eq, invoicePresets, like, paymentRecords, recurringSchedules, refundNotes, sql } from "@infinity/db"
 import { requireUser } from "@/lib/auth/server"
 import { roundMoney } from "@/lib/invoice-balance"
 import { syncInvoiceSettlement } from "@/lib/invoice-settlement"
@@ -88,7 +88,8 @@ async function nextRefundNoteNumber(userId: string) {
     .select({ number: refundNotes.number })
     .from(refundNotes)
     .where(and(eq(refundNotes.user_id, userId), like(refundNotes.number, "RN-%")))
-    .orderBy(desc(refundNotes.number))
+    // By length first: as text, "-10000" sorts below "-9999"
+    .orderBy(desc(sql`length(${refundNotes.number})`), desc(refundNotes.number))
     .limit(1)
   const lastNumber = Number(String(last?.number || "").replace(/\D/g, "")) || 0
   return `RN-${String(lastNumber + 1).padStart(4, "0")}`
