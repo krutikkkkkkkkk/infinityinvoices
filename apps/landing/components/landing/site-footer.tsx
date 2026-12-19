@@ -12,6 +12,7 @@ const COLUMNS = [
       { href: "/#pricing", label: "Pricing" },
       { href: "/#faq", label: "FAQ" },
       { href: "/blog", label: "Blog" },
+      { href: "/changelog", label: "Changelog" },
       { href: GITHUB_URL, label: "GitHub" },
     ],
   },

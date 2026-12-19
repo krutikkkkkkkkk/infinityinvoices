@@ -1,5 +1,6 @@
 import type { MetadataRoute } from "next"
 import { POSTS } from "@/lib/blog"
+import { LATEST_RELEASE_DATE } from "@/lib/changelog"
 import { SITE_URL } from "@/lib/config"
 import { MCP_GUIDE_PATH, MCP_LIVE } from "@/lib/mcp"
 import { TOOLS } from "@/lib/tools"
@@ -32,6 +33,8 @@ export default function sitemap(): MetadataRoute.Sitemap {
       changeFrequency: "monthly" as const,
       priority: 0.7,
     })),
+    // Releases come from lib/changelog.ts
+    { url: `${SITE_URL}/changelog`, lastModified: LATEST_RELEASE_DATE, changeFrequency: "weekly", priority: 0.6 },
     { url: `${SITE_URL}/privacy`, changeFrequency: "yearly", priority: 0.2 },
     { url: `${SITE_URL}/terms`, changeFrequency: "yearly", priority: 0.2 },
   ]
