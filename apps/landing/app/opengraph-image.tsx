@@ -6,5 +6,11 @@ export const contentType = OG_CONTENT_TYPE
 
 // The card for the home page, and for any page without a more specific one (privacy, terms).
 export default function OpengraphImage() {
-  return ogImage({ eyebrow: "Free online invoice generator", title: "Free invoice maker for freelancers." })
+  // The hero's own headline, selection box included
+  return ogImage({
+    eyebrow: "Free online invoice generator",
+    title: "Free invoice maker.",
+    subtitle: "Skip the accounting software.",
+    highlight: "invoice",
+  })
 }
