@@ -1,3 +1,4 @@
+import Link from "next/link"
 import { requireAdmin } from "@/lib/admin"
 import { authUsers, db, desc, eq, getTableColumns, profiles, subscriptions as subscriptionsTable } from "@infinity/db"
 import { CreditCardIcon, Diamond02Icon, InfinityIcon, MoneyReceive01Icon } from "@hugeicons/core-free-icons"
@@ -65,7 +66,9 @@ export default async function AdminSubscriptionsPage() {
                 return (
                   <TableRow key={sub.id}>
                     <TableCell>
-                      <p className="font-medium">{sub.full_name || sub.company_name || "No name"}</p>
+                      <Link href={`/users/${sub.user_id}`} className="font-medium hover:underline underline-offset-4">
+                        {sub.full_name || sub.company_name || "No name"}
+                      </Link>
                       <p className="text-xs text-muted-foreground">{sub.email}</p>
                     </TableCell>
                     <TableCell>

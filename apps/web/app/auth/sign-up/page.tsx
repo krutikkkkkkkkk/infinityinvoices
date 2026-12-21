@@ -17,6 +17,8 @@ import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useState } from 'react'
 import { AuthLayout } from '@/components/auth/auth-layout'
+import { HugeiconsIcon } from '@hugeicons/react'
+import { Loading01Icon } from '@hugeicons/core-free-icons'
 
 function GoogleIcon() {
   return (
@@ -49,70 +51,59 @@ function GitHubIcon() {
   )
 }
 
+// Brand-new accounts go through the short setup first; an existing account that signs in here goes home
+const ONBOARDING_PATH = '/onboarding'
+const MIN_PASSWORD_LENGTH = 8
+
 export default function Page() {
+  const [name, setName] = useState('')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
-  const [repeatPassword, setRepeatPassword] = useState('')
   const [error, setError] = useState<string | null>(null)
   const [isLoading, setIsLoading] = useState(false)
-  const [isGoogleLoading, setIsGoogleLoading] = useState(false)
-  const [isGitHubLoading, setIsGitHubLoading] = useState(false)
+  const [socialLoading, setSocialLoading] = useState<'google' | 'github' | null>(null)
   const router = useRouter()
+  const busy = isLoading || socialLoading !== null
 
-  const handleGitHubSignUp = async () => {
-    setIsGitHubLoading(true)
+  const handleSocialSignUp = async (provider: 'google' | 'github') => {
+    setSocialLoading(provider)
     setError(null)
+    localStorage.setItem('lastLoginMethod', provider)
 
     try {
       const { error } = await authClient.signIn.social({
-        provider: 'github',
+        provider,
         callbackURL: `${window.location.origin}/dashboard`,
+        newUserCallbackURL: `${window.location.origin}${ONBOARDING_PATH}`,
         errorCallbackURL: `${window.location.origin}/auth/sign-up`,
       })
       if (error) throw error
     } catch (error: unknown) {
       setError(authErrorMessage(error))
-      setIsGitHubLoading(false)
-    }
-  }
-
-  const handleGoogleSignUp = async () => {
-    setIsGoogleLoading(true)
-    setError(null)
-
-    try {
-      const { error } = await authClient.signIn.social({
-        provider: 'google',
-        callbackURL: `${window.location.origin}/dashboard`,
-        errorCallbackURL: `${window.location.origin}/auth/sign-up`,
-      })
-      if (error) throw error
-    } catch (error: unknown) {
-      setError(authErrorMessage(error))
-      setIsGoogleLoading(false)
+      setSocialLoading(null)
     }
   }
 
   const handleSignUp = async (e: React.FormEvent) => {
     e.preventDefault()
-    setIsLoading(true)
     setError(null)
 
-    if (password !== repeatPassword) {
-      setError('Passwords do not match')
-      setIsLoading(false)
+    if (password.length < MIN_PASSWORD_LENGTH) {
+      setError(`Use at least ${MIN_PASSWORD_LENGTH} characters for your password`)
       return
     }
 
+    setIsLoading(true)
     try {
-      // Neon Auth requires a display name; the form only asks for email, so start from its local part
-      const { error } = await authClient.signUp.email({ email, password, name: email.split('@')[0] })
+      localStorage.setItem('lastLoginMethod', 'email')
+      // Neon Auth requires a display name; fall back to the email's local part if it was left blank
+      const displayName = name.trim() || email.split('@')[0]
+      const { error } = await authClient.signUp.email({ email, password, name: displayName })
       if (error) throw error
-      router.push('/dashboard')
+      router.push(ONBOARDING_PATH)
       router.refresh()
     } catch (error: unknown) {
       setError(authErrorMessage(error))
-    } finally {
       setIsLoading(false)
     }
   }
@@ -122,103 +113,106 @@ export default function Page() {
       <div className="flex flex-col gap-6">
         <Card>
           <CardHeader>
-            <CardTitle className="text-2xl">Sign up</CardTitle>
-            <CardDescription>Create a new account</CardDescription>
+            <CardTitle className="text-2xl">Create your free account</CardTitle>
+            <CardDescription>Send your first invoice in about two minutes.</CardDescription>
           </CardHeader>
           <CardContent>
-              <form onSubmit={handleSignUp}>
-                <div className="flex flex-col gap-6">
-                  <div className="grid gap-2">
-                    <Label htmlFor="email">Email</Label>
-                    <Input
-                      id="email"
-                      type="email"
-                      placeholder="m@example.com"
-                      required
-                      value={email}
-                      onChange={(e) => setEmail(e.target.value)}
-                    />
-                  </div>
-                  <div className="grid gap-2">
-                    <div className="flex items-center">
-                      <Label htmlFor="password">Password</Label>
-                    </div>
-                    <PasswordInput
-                      id="password"
-                      required
-                      value={password}
-                      onChange={(e) => setPassword(e.target.value)}
-                    />
-                  </div>
-                  <div className="grid gap-2">
-                    <div className="flex items-center">
-                      <Label htmlFor="repeat-password">Repeat Password</Label>
-                    </div>
-                    <PasswordInput
-                      id="repeat-password"
-                      required
-                      value={repeatPassword}
-                      onChange={(e) => setRepeatPassword(e.target.value)}
-                    />
-                  </div>
-                  {error && <p className="text-sm text-red-500">{error}</p>}
-                  <Button type="submit" className="w-full" disabled={isLoading || isGoogleLoading}>
-                    {isLoading ? 'Creating an account...' : 'Sign up'}
-                  </Button>
-                  <div className="relative">
-                    <div className="absolute inset-0 flex items-center">
-                      <span className="w-full border-t" />
-                    </div>
-                    <div className="relative flex justify-center text-xs uppercase">
-                      <span className="bg-card px-2 text-muted-foreground">Or continue with</span>
-                    </div>
-                  </div>
-                  <div className="grid grid-cols-2 gap-2">
-                    <Button
-                      type="button"
-                      variant="outline"
-                      onClick={handleGoogleSignUp}
-                      disabled={isLoading || isGoogleLoading || isGitHubLoading}
-                    >
-                      {isGoogleLoading ? (
-                        '...'
-                      ) : (
-                        <>
-                          <GoogleIcon />
-                          Google
-                        </>
-                      )}
-                    </Button>
-                    <Button
-                      type="button"
-                      variant="outline"
-                      onClick={handleGitHubSignUp}
-                      disabled={isLoading || isGoogleLoading || isGitHubLoading}
-                    >
-                      {isGitHubLoading ? (
-                        '...'
-                      ) : (
-                        <>
-                          <GitHubIcon />
-                          GitHub
-                        </>
-                      )}
-                    </Button>
-                  </div>
+            <div className="flex flex-col gap-6">
+              <div className="grid grid-cols-2 gap-2">
+                <Button type="button" variant="outline" onClick={() => handleSocialSignUp('google')} disabled={busy}>
+                  {socialLoading === 'google' ? (
+                    <HugeiconsIcon icon={Loading01Icon} size={16} className="animate-spin" aria-label="Connecting to Google" />
+                  ) : (
+                    <>
+                      <GoogleIcon />
+                      Google
+                    </>
+                  )}
+                </Button>
+                <Button type="button" variant="outline" onClick={() => handleSocialSignUp('github')} disabled={busy}>
+                  {socialLoading === 'github' ? (
+                    <HugeiconsIcon icon={Loading01Icon} size={16} className="animate-spin" aria-label="Connecting to GitHub" />
+                  ) : (
+                    <>
+                      <GitHubIcon />
+                      GitHub
+                    </>
+                  )}
+                </Button>
+              </div>
+
+              <div className="relative">
+                <div className="absolute inset-0 flex items-center">
+                  <span className="w-full border-t" />
                 </div>
-                <div className="mt-4 text-center text-sm">
-                  Already have an account?{' '}
-                  <Link
-                    href="/auth/login"
-                    className="underline underline-offset-4"
-                  >
-                    Login
-                  </Link>
+                <div className="relative flex justify-center text-xs uppercase">
+                  <span className="bg-card px-2 text-muted-foreground">Or with email</span>
                 </div>
+              </div>
+
+              <form onSubmit={handleSignUp} className="flex flex-col gap-5">
+                <div className="grid gap-2">
+                  <Label htmlFor="name">Your name</Label>
+                  <Input
+                    id="name"
+                    autoComplete="name"
+                    placeholder="Jane Doe"
+                    required
+                    maxLength={100}
+                    value={name}
+                    onChange={(e) => setName(e.target.value)}
+                  />
+                </div>
+                <div className="grid gap-2">
+                  <Label htmlFor="email">Email</Label>
+                  <Input
+                    id="email"
+                    type="email"
+                    autoComplete="email"
+                    placeholder="m@example.com"
+                    required
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                  />
+                </div>
+                <div className="grid gap-2">
+                  <Label htmlFor="password">Password</Label>
+                  <PasswordInput
+                    id="password"
+                    autoComplete="new-password"
+                    required
+                    minLength={MIN_PASSWORD_LENGTH}
+                    aria-describedby="password-hint"
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                  />
+                  <p id="password-hint" className="text-xs text-muted-foreground">
+                    At least {MIN_PASSWORD_LENGTH} characters.
+                  </p>
+                </div>
+                {error && (
+                  <p role="alert" className="text-sm text-destructive">
+                    {error}
+                  </p>
+                )}
+                <Button type="submit" className="w-full" disabled={busy}>
+                  {isLoading && <HugeiconsIcon icon={Loading01Icon} size={16} className="animate-spin" data-icon="inline-start" />}
+                  {isLoading ? 'Creating your account…' : 'Create account'}
+                </Button>
+                <p className="text-center text-xs text-muted-foreground">
+                  Free plan, no card needed. Upgrade any time.
+                </p>
               </form>
-            </CardContent>
-          </Card>
-        </div>
-      </AuthLayout>
-    )
-  }
+            </div>
+            <div className="mt-6 text-center text-sm">
+              Already have an account?{' '}
+              <Link href="/auth/login" className="underline underline-offset-4">
+                Log in
+              </Link>
+            </div>
+          </CardContent>
+        </Card>
+      </div>
+    </AuthLayout>
+  )
+}

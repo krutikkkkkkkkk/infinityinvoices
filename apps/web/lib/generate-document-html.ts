@@ -1,5 +1,6 @@
 import { CURRENCIES, type Document, type LineItem, type LogoBackground, type LogoSize, type PaymentMethodType } from "./types"
 import { escapeHtml, safeHttpUrl } from "./escape-html"
+import { taxIdLabel } from "./tax-id"
 
 /**
  * Print-ready HTML generator for invoices and quotations.
@@ -272,6 +273,8 @@ interface Party {
   email: string
   phone: string
   gst: string
+  /** What the tax ID is called where the party is: GSTIN, VAT number, ABN, or Tax ID. */
+  gstLabel: string
 }
 
 interface Totals {
@@ -451,6 +454,7 @@ function buildContext(
       email: esc(p.email),
       phone: esc(p.phone),
       gst: esc(p.gst_id),
+      gstLabel: taxIdLabel(p.gst_id, currency),
     },
     logo: logoUrl ? esc(logoUrl) : "",
     logoPx: (px) => `${Math.round(px * LOGO_SCALE[isLogoSize(p.logo_size) ? p.logo_size : "medium"])}px`,
@@ -461,6 +465,7 @@ function buildContext(
       email: esc(doc.client_email),
       phone: "",
       gst: esc(doc.client_gst_id),
+      gstLabel: taxIdLabel(doc.client_gst_id, currency),
     },
     totals: { subtotal, tax, discountAmount, discountLabel, total, amountPaid, credited, balanceDue },
     payment,
@@ -476,7 +481,7 @@ function buildContext(
 // ---------------------------------------------------------------------------
 
 function partyLines(party: Party, opts: { gstLabel?: string } = {}): string {
-  const gstLabel = opts.gstLabel ?? "GSTIN"
+  const gstLabel = opts.gstLabel ?? party.gstLabel
   return [
     party.address ? `<div class="party-line pre">${party.address}</div>` : "",
     party.email ? `<div class="party-line">${party.email}</div>` : "",
@@ -1033,12 +1038,12 @@ table.items td.c-amount { color: #1a1a1a; font-weight: 600; }
     <div>
       <div class="section-title">From</div>
       <div class="party-name">${ctx.company.name}</div>
-      ${partyLines(ctx.company, { gstLabel: "GST" })}
+      ${partyLines(ctx.company)}
     </div>
     <div class="party-card">
       <div class="section-title">Billed To</div>
       <div class="party-name">${ctx.client.name}</div>
-      ${partyLines(ctx.client, { gstLabel: "GST" })}
+      ${partyLines(ctx.client)}
     </div>
   </section>
 
@@ -1225,7 +1230,7 @@ function taxTemplate(ctx: Ctx): string {
       <div class="box-head">Bill To</div>
       <div class="box-body">
         <div class="client-name">${ctx.client.name}</div>
-        ${partyLines(ctx.client)}
+        ${partyLines(ctx.client, { gstLabel: "GSTIN" })}
       </div>
     </div>
     <div class="box">
@@ -1528,7 +1533,7 @@ table.items td.c-hsn { color: #4b5563; font-variant-numeric: tabular-nums; }
       <div class="box-head">Bill To</div>
       <div class="box-body">
         <div class="client-name">${ctx.client.name}</div>
-        ${partyLines(ctx.client)}
+        ${partyLines(ctx.client, { gstLabel: "GSTIN" })}
         ${stateLine(clientState)}
       </div>
     </div>
@@ -1642,7 +1647,7 @@ table.items td.c-amount { color: ${text}; font-weight: 600; }
       ${ctx.logo ? `<div class="logo-box"><img src="${ctx.logo}" alt="Logo"${logoStyle(ctx, { boxed: true })}></div>` : ""}
       <div>
         <div class="company-name">${ctx.company.name}</div>
-        ${partyLines(ctx.company, { gstLabel: "GST" })}
+        ${partyLines(ctx.company)}
       </div>
     </div>
     <div>
@@ -1655,7 +1660,7 @@ table.items td.c-amount { color: ${text}; font-weight: 600; }
     <div class="panel">
       <div class="section-title">Bill To</div>
       <div class="party-name">${ctx.client.name}</div>
-      ${partyLines(ctx.client, { gstLabel: "GST" })}
+      ${partyLines(ctx.client)}
     </div>
     <div class="panel">
       <div class="section-title">${ctx.label} Summary</div>
@@ -1776,7 +1781,7 @@ table.items td.c-amount { color: ${ink(c.primary)}; font-weight: 700; }
   const sidebar = `<aside class="sidebar screen-span">
   ${ctx.logo ? `<div class="logo-strip"><img src="${ctx.logo}" alt="Logo"${logoStyle(ctx, { boxed: true })}></div>` : ""}
   <div class="company-name">${ctx.company.name}</div>
-  ${partyLines(ctx.company, { gstLabel: "GST" })}
+  ${partyLines(ctx.company)}
   <div class="gold-rule"></div>
   <div class="side-section">${headline}</div>
   <div class="side-total">${ctx.money(headlineAmount)}</div>
@@ -1801,7 +1806,7 @@ table.items td.c-amount { color: ${ink(c.primary)}; font-weight: 700; }
   <section class="bill-to avoid-break">
     <div class="section-title">Bill To</div>
     <div class="client-name">${ctx.client.name}</div>
-    ${partyLines(ctx.client, { gstLabel: "GST" })}
+    ${partyLines(ctx.client)}
   </section>
 
   ${itemsTable(ctx, { compact: true })}
@@ -1905,7 +1910,7 @@ table.items td.c-amount { color: #111827; font-weight: 800; }
     <div>
       ${ctx.logo ? `<img class="logo" src="${ctx.logo}" alt="Logo"${logoStyle(ctx)}>` : ""}
       <div class="company-name">${ctx.company.name}</div>
-      ${partyLines(ctx.company, { gstLabel: "GST" })}
+      ${partyLines(ctx.company)}
     </div>
     <div>
       <div class="title">${ctx.label}</div>
@@ -1920,7 +1925,7 @@ table.items td.c-amount { color: #111827; font-weight: 800; }
     <div>
       <div class="section-title">Bill To</div>
       <div class="client-name">${ctx.client.name}</div>
-      ${partyLines(ctx.client, { gstLabel: "GST" })}
+      ${partyLines(ctx.client)}
     </div>
     <div class="hero">
       <div class="section-title">${heroLabel}</div>

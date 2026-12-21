@@ -10,6 +10,9 @@ import { RecentDocuments } from "@/components/dashboard/recent-documents"
 import { OverviewSkeleton, TableCardSkeleton } from "@/components/dashboard/overview-skeletons"
 import { McpBanner } from "@/components/dashboard/mcp-banner"
 import { ProfileCompletionBanner, ProfileCompletionCard, PROFILE_BANNER_COOKIE } from "@/components/dashboard/profile-completion-card"
+import { GettingStartedCard } from "@/components/dashboard/getting-started-card"
+import { getGettingStarted } from "@/lib/dashboard/getting-started"
+import { GETTING_STARTED_COOKIE } from "@/lib/onboarding"
 import { getCurrentUser, getOverviewData, getProfile, getRecentDocuments } from "@/lib/dashboard/overview"
 import { resolveDashboardPeriod, type DashboardPeriod } from "@/lib/date-range"
 import { isMcpEnabled } from "@/lib/mcp/auth"
@@ -28,6 +31,8 @@ export default async function DashboardPage({
 
   const [profile, cookieStore, params] = await Promise.all([getProfile(user.id), cookies(), searchParams])
   const bannerDismissed = cookieStore.get(PROFILE_BANNER_COOKIE)?.value === "1"
+  const gettingStarted = await getGettingStarted(user.id, profile)
+  const showGettingStarted = !gettingStarted.finished && cookieStore.get(GETTING_STARTED_COOKIE)?.value !== "1"
   const showMcpBanner = isMcpEnabled() && cookieStore.get(MCP_BANNER_COOKIE)?.value !== "1"
   const period = resolveDashboardPeriod(params, profile?.financial_year_start || 4)
 
@@ -37,10 +42,16 @@ export default async function DashboardPage({
         <div className="space-y-1">
           <div className="flex flex-wrap items-center gap-2">
             <h1 className="text-2xl font-semibold tracking-tight sm:text-[32px] sm:leading-tight">
-              {profile?.company_name ? `Welcome back, ${profile.company_name}` : "Dashboard"}
+              {profile?.company_name
+                ? `${gettingStarted.hasInvoices ? "Welcome back" : "Welcome"}, ${profile.company_name}`
+                : "Dashboard"}
             </h1>
           </div>
-          <p className="text-sm text-muted-foreground">Here&apos;s how your invoicing is doing.</p>
+          <p className="text-sm text-muted-foreground">
+            {gettingStarted.hasInvoices
+              ? "Here’s how your invoicing is doing."
+              : "A few quick steps and your first invoice is on its way."}
+          </p>
         </div>
         <div className="grid grid-cols-2 gap-2 sm:flex">
           <Button variant="outline" asChild className="order-2 sm:order-1">
@@ -58,7 +69,12 @@ export default async function DashboardPage({
         </div>
       </header>
 
-      <ProfileNudge profile={profile} bannerDismissed={bannerDismissed} />
+      {/* New accounts get the step-by-step checklist; it already covers the profile, so the nudge waits */}
+      {showGettingStarted ? (
+        <GettingStartedCard steps={gettingStarted.steps} />
+      ) : (
+        <ProfileNudge profile={profile} bannerDismissed={bannerDismissed} />
+      )}
 
       {showMcpBanner && <McpBanner />}
 

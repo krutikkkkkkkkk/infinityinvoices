@@ -1,3 +1,4 @@
+import Link from "next/link"
 import { requireAdmin } from "@/lib/admin"
 import { count, db, desc, documents as documentsTable, eq, inArray, profiles as profilesTable } from "@infinity/db"
 import { HugeiconsIcon } from "@hugeicons/react"
@@ -124,7 +125,9 @@ export default async function AdminDocumentsPage() {
                       </div>
                     </TableCell>
                     <TableCell>
-                      <p className="font-medium">{profile?.company_name || "No company"}</p>
+                      <Link href={`/users/${document.user_id}`} className="font-medium hover:underline underline-offset-4">
+                        {profile?.company_name || "No company"}
+                      </Link>
                       <p className="text-xs text-muted-foreground">{profile?.email || "No email"}</p>
                     </TableCell>
                     <TableCell>{document.client_name || "—"}</TableCell>

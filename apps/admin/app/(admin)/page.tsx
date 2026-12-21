@@ -83,7 +83,11 @@ export default async function AdminDashboard() {
             {recentUsers.length > 0 ? (
               recentUsers.map((user) => (
                 <TableRow key={user.id}>
-                  <TableCell className="font-medium">{user.company_name || "—"}</TableCell>
+                  <TableCell className="font-medium">
+                    <Link href={`/users/${user.id}`} className="hover:underline underline-offset-4">
+                      {user.company_name || "No company"}
+                    </Link>
+                  </TableCell>
                   <TableCell className="text-muted-foreground">{user.email || "—"}</TableCell>
                   <TableCell className="text-right text-muted-foreground tabular-nums">
                     {formatDate(user.created_at)}

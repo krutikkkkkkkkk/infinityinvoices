@@ -153,7 +153,9 @@ export default async function AdminUsersPage({
                 return (
                   <TableRow key={user.id}>
                     <TableCell>
-                      <p className="font-medium">{user.email}</p>
+                      <Link href={`/users/${user.id}`} className="font-medium hover:underline underline-offset-4">
+                        {user.email}
+                      </Link>
                       <p className="text-xs text-muted-foreground">{user.company_name || "No company"}</p>
                     </TableCell>
                     <TableCell>

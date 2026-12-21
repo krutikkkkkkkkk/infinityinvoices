@@ -101,6 +101,8 @@ export default function Page() {
 
   // Google/GitHub return to this page on an app sign-in, so the check above can continue it
   const socialCallbackURL = () => (isOAuthVisit ? window.location.href : `${window.location.origin}/dashboard`)
+  // A first-time Google/GitHub sign-in creates the account here: send it through setup, unless it's an app sign-in
+  const newUserCallbackURL = () => (isOAuthVisit ? window.location.href : `${window.location.origin}/onboarding`)
 
   const handleGitHubLogin = async () => {
     setIsGitHubLoading(true)
@@ -111,6 +113,7 @@ export default function Page() {
       const { error } = await authClient.signIn.social({
         provider: 'github',
         callbackURL: socialCallbackURL(),
+        newUserCallbackURL: newUserCallbackURL(),
         errorCallbackURL: `${window.location.origin}/auth/login`,
       })
       if (error) throw error
@@ -129,6 +132,7 @@ export default function Page() {
       const { error } = await authClient.signIn.social({
         provider: 'google',
         callbackURL: socialCallbackURL(),
+        newUserCallbackURL: newUserCallbackURL(),
         errorCallbackURL: `${window.location.origin}/auth/login`,
       })
       if (error) throw error
