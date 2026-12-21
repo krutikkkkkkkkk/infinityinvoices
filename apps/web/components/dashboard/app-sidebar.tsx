@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect } from "react"
+import { useEffect, useId } from "react"
 import Link from "next/link"
 import { usePathname, useRouter } from "next/navigation"
 import { authClient } from "@/lib/auth/client"
@@ -76,6 +76,44 @@ const mcpNavItem = { href: MCP_SETTINGS_HREF, label: "AI assistants", icon: AiCh
 const accountNavItems = [
   { href: "/dashboard/settings", label: "Settings", icon: Settings01Icon },
 ]
+
+/** Gold crown perched on the account avatar for paid plans. Tilts upright when the menu is hovered. */
+function ProCrown({ label }: { label: string }) {
+  const id = useId()
+
+  return (
+    <span
+      className="pointer-events-none absolute -top-2.75 left-1/2 -translate-x-1/2 -rotate-14 drop-shadow-[0_1px_1.5px_rgb(120_53_15/0.35)] transition-transform duration-300 ease-[cubic-bezier(0.34,1.56,0.64,1)] group-hover/account:-translate-y-0.5 group-hover/account:-rotate-4 motion-reduce:transition-none"
+      title={label}
+    >
+      <svg width="18" height="13" viewBox="0 0 24 17" aria-hidden>
+        <defs>
+          <linearGradient id={`${id}-gold`} x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stopColor="#FDE68A" />
+            <stop offset="55%" stopColor="#FBBF24" />
+            <stop offset="100%" stopColor="#D97706" />
+          </linearGradient>
+        </defs>
+        {/* Points and band */}
+        <path
+          d="M2.5 5.5 7.5 9.5 12 2.5l4.5 7 5-4-1.8 8H4.3z"
+          fill={`url(#${id}-gold)`}
+          stroke="#B45309"
+          strokeWidth="0.9"
+          strokeLinejoin="round"
+        />
+        <rect x="4.3" y="13.6" width="15.4" height="2.4" rx="0.8" fill={`url(#${id}-gold)`} stroke="#B45309" strokeWidth="0.9" />
+        {/* Jewels on the tips */}
+        <circle cx="2.5" cy="5.5" r="1.6" fill="#FEF3C7" stroke="#B45309" strokeWidth="0.8" />
+        <circle cx="12" cy="2.5" r="1.8" fill="#FEF3C7" stroke="#B45309" strokeWidth="0.8" />
+        <circle cx="21.5" cy="5.5" r="1.6" fill="#FEF3C7" stroke="#B45309" strokeWidth="0.8" />
+        {/* Highlight */}
+        <path d="M6 12.2h12" stroke="#FEF3C7" strokeOpacity="0.7" strokeWidth="0.8" strokeLinecap="round" />
+      </svg>
+      <span className="sr-only">{label}</span>
+    </span>
+  )
+}
 
 export function AppSidebar({ user, profile, mcpEnabled = false }: { user: AuthUser; profile?: any; mcpEnabled?: boolean }) {
   const pathname = usePathname()
@@ -217,13 +255,29 @@ export function AppSidebar({ user, profile, mcpEnabled = false }: { user: AuthUs
           <SidebarMenuItem>
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
-                <SidebarMenuButton size="lg" tooltip={user.email || "Account"}>
-                  <div className="flex size-8 shrink-0 items-center justify-center rounded-full bg-muted">
+                {/* overflow-visible so the Pro crown isn't clipped, even when the sidebar is collapsed */}
+                <SidebarMenuButton
+                  size="lg"
+                  tooltip={user.email || "Account"}
+                  className="group/account overflow-visible"
+                >
+                  <div
+                    className={cn(
+                      "relative flex size-8 shrink-0 items-center justify-center rounded-full bg-muted",
+                      isPro && "bg-amber-400/10 text-amber-700 ring-[1.5px] ring-amber-400/70 dark:text-amber-300"
+                    )}
+                  >
                     <HugeiconsIcon icon={UserIcon} size={16} />
+                    {isPro && <ProCrown label={isLifetime ? "Lifetime plan" : "Pro plan"} />}
                   </div>
-                  <div className="flex flex-col gap-0.5 leading-none">
-                    <span className="text-sm font-medium truncate">
-                      {user.email?.split("@")[0]}
+                  <div className="flex min-w-0 flex-col gap-0.5 leading-none">
+                    <span className="flex min-w-0 items-center gap-1.5">
+                      <span className="text-sm font-medium truncate">{user.email?.split("@")[0]}</span>
+                      {isPro && (
+                        <span className="shrink-0 rounded-full bg-linear-to-b from-amber-300 to-amber-500 px-1.5 py-px text-[9px] font-semibold uppercase leading-3.5 tracking-wide text-amber-950 shadow-[inset_0_1px_0_rgb(255_255_255/0.45)]">
+                          {isLifetime ? "Lifetime" : "Pro"}
+                        </span>
+                      )}
                     </span>
                     <span className="text-xs text-muted-foreground truncate">
                       {user.email}
