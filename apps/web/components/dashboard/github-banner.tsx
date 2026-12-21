@@ -21,7 +21,7 @@ export function GitHubBanner() {
       <p className="min-w-0 truncate text-muted-foreground">
         Infinity Invoices is open source.{" "}
         <a
-          href="https://github.com/krutikkkkkkkkk/infinityinvoices"
+          href="https://github.com/infinitylinkage/infinityinvoices"
           target="_blank"
           rel="noopener noreferrer"
           className="inline-flex items-center gap-1 font-medium text-foreground underline-offset-4 hover:underline"

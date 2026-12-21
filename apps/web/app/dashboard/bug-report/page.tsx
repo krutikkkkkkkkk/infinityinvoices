@@ -6,7 +6,7 @@ import { Github, ExternalLink, BookOpen, Mail } from "lucide-react"
 import Link from "next/link"
 import { SUPPORT_EMAIL } from "@/lib/support"
 
-const GITHUB_REPO = "https://github.com/krutikkkkkkkkk/infinityinvoices"
+const GITHUB_REPO = "https://github.com/infinitylinkage/infinityinvoices"
 const GITHUB_ISSUES = `${GITHUB_REPO}/issues`
 const GITHUB_DISCUSSIONS = `${GITHUB_REPO}/discussions`
 
