@@ -1,6 +1,6 @@
 "use client"
 
-import { Fragment, useState, useTransition } from "react"
+import { Fragment, useOptimistic, useState, useTransition } from "react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { toast } from "sonner"
@@ -41,17 +41,32 @@ export function ClientsTable({ clients }: ClientsTableProps) {
   const router = useRouter()
   const { isPro } = useSubscription()
 
+  // The switch flips straight away; it falls back to the saved value if the update fails
+  const [optimisticReminders, setOptimisticReminder] = useOptimistic(
+    {} as Record<string, boolean>,
+    (state, change: { id: string; on: boolean }) => ({ ...state, [change.id]: change.on }),
+  )
+
   const toggleReminder = (client: Client, checked: boolean) => {
     startTransition(async () => {
-      const { error } = await setClientAutoReminder(client.id, checked)
-      if (error) toast.error("Couldn't update reminders", { description: error })
-      router.refresh()
+      setOptimisticReminder({ id: client.id, on: checked })
+      try {
+        const { error } = await setClientAutoReminder(client.id, checked)
+        if (error) {
+          toast.error("Couldn't update reminders", { description: error })
+          return
+        }
+        toast.success(`Auto reminders ${checked ? "on" : "off"} for ${client.name}`)
+        router.refresh()
+      } catch {
+        toast.error("Couldn't update reminders", { description: "Check your connection and try again." })
+      }
     })
   }
 
   const reminderSwitch = (client: Client) => (
     <Switch
-      checked={client.auto_reminder}
+      checked={optimisticReminders[client.id] ?? client.auto_reminder}
       onCheckedChange={(checked) => toggleReminder(client, checked)}
       // Pro-only; a downgraded user can still switch an existing one off
       disabled={isPending || (!isPro && !client.auto_reminder)}

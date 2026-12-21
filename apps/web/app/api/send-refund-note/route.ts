@@ -8,6 +8,7 @@ import { formatDate, formatMoney } from "@/lib/generate-document-html"
 import { buildRefundEmail, senderFrom } from "@/lib/email/templates"
 import { loadRefundNote, renderRefundNotePdf } from "@/lib/refund-note-pdf"
 import { refundMethodLabel } from "@/lib/refund-methods"
+import { ownerCopyAddress } from "@/lib/email/owner-copy"
 
 export const runtime = "nodejs"
 export const dynamic = "force-dynamic"
@@ -89,6 +90,7 @@ export async function POST(request: NextRequest) {
     const { data, error } = await resend.emails.send({
       from: senderFrom(note.profile?.company_name),
       to: recipientEmail,
+      cc: await ownerCopyAddress(user.id, note.profile?.email, recipientEmail),
       replyTo: note.profile?.email || undefined,
       subject: email.subject,
       html: email.html,

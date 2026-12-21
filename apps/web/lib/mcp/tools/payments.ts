@@ -2,7 +2,7 @@ import "server-only"
 
 import { z } from "zod"
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js"
-import { and, clients, db, documents, eq } from "@infinity/db"
+import { and, db, documents, eq } from "@infinity/db"
 import type { McpUser } from "@/lib/mcp/auth"
 import { amount, CREATE, documentUrl, fail, guarded, ok, SEND, text, uuid } from "@/lib/mcp/helpers"
 import { sendInvoiceReminder } from "@/lib/reminders"
@@ -115,30 +115,13 @@ export function registerPaymentTools(server: McpServer, user: McpUser) {
     {
       title: "Email payment reminder",
       description:
-        "Emails the client a payment reminder for an unpaid invoice, with the invoice attached and the balance due (Pro and Lifetime plans only). THIS SENDS A REAL EMAIL THAT CANNOT BE UNDONE: confirm with the user first. It goes to the client email on the invoice. Not available for paid or cancelled invoices, or for clients whose reminders the user has switched off. Can take up to a minute.",
+        "Emails the client a payment reminder for an unpaid invoice, with the invoice attached and the balance due (Pro and Lifetime plans only). THIS SENDS A REAL EMAIL THAT CANNOT BE UNDONE: confirm with the user first. It goes to the client email on the invoice. Not available for paid or cancelled invoices. The user gets a copy (Cc). Can take up to a minute.",
       inputSchema: { document_id: uuid("The invoice's id, from list_documents.") },
       annotations: SEND,
     },
     guarded("send_payment_reminder", async ({ document_id }: { document_id: string }) => {
-      const [invoice] = await db
-        .select({ client_id: documents.client_id })
-        .from(documents)
-        .where(and(eq(documents.id, document_id), eq(documents.user_id, user.id), eq(documents.type, "invoice")))
-        .limit(1)
-      if (!invoice) return fail("Invoice not found")
-
-      // Same rule as the dashboard's reminder button: a client with reminders switched off gets none
-      if (invoice.client_id) {
-        const [client] = await db
-          .select({ auto_reminder: clients.auto_reminder })
-          .from(clients)
-          .where(and(eq(clients.id, invoice.client_id), eq(clients.user_id, user.id)))
-          .limit(1)
-        if (client && !client.auto_reminder) {
-          return fail("Reminders are switched off for this client. The user can turn them on from the Clients page.")
-        }
-      }
-
+      // Same rule as the dashboard's reminder button: the client's auto-reminder switch only governs
+      // automatic reminders, so a reminder the user asks for is sent either way.
       // Re-checks ownership, the paid plan, the invoice status and the monthly email limit
       const sent = await sendInvoiceReminder(user.id, document_id)
       return ok({ sent: true, number: sent.number, recipient: sent.email, url: documentUrl(document_id) })

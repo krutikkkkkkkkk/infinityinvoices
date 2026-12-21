@@ -1,4 +1,4 @@
-import { and, asc, clients, db, documents, eq, lineItems, profiles, subscriptions } from "@infinity/db"
+import { and, asc, db, documents, eq, lineItems, profiles, subscriptions } from "@infinity/db"
 import { getCurrentUser } from "@/lib/auth/server"
 import { Resend } from "resend"
 import { NextRequest, NextResponse } from "next/server"
@@ -9,6 +9,7 @@ import { parseTemplateColors } from "@/lib/document-style"
 import { renderDocumentPdf } from "@/lib/pdf/render"
 import { getInvoiceBalance } from "@/lib/invoice-balance"
 import { buildReminderEmail, senderFrom } from "@/lib/email/templates"
+import { ownerCopyAddress } from "@/lib/email/owner-copy"
 
 export const runtime = "nodejs"
 export const dynamic = "force-dynamic"
@@ -62,10 +63,7 @@ export async function POST(request: NextRequest) {
     const document = UUID_REGEX.test(documentId)
       ? await db.query.documents.findFirst({
           where: and(eq(documents.id, documentId), eq(documents.user_id, user.id), eq(documents.type, "invoice")),
-          with: {
-            line_items: { orderBy: [asc(lineItems.sort_order)] },
-            client: { columns: { user_id: true, auto_reminder: true } },
-          },
+          with: { line_items: { orderBy: [asc(lineItems.sort_order)] } },
         })
       : undefined
 
@@ -73,11 +71,8 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: "Invoice not found" }, { status: 404 })
     }
 
-    // client_id is a bare FK: only honour the setting of a client the user owns
-    const client = document.client?.user_id === user.id ? document.client : null
-    if (client && !client.auto_reminder) {
-      return NextResponse.json({ error: "Auto reminders are disabled for this client" }, { status: 403 })
-    }
+    // The client's "Auto reminders" switch only controls the automatic (cron) reminders: a reminder the
+    // user sends by hand from the invoice always goes out.
 
     if (!document.client_email) {
       return NextResponse.json({ error: "Client email not available" }, { status: 400 })
@@ -136,6 +131,7 @@ export async function POST(request: NextRequest) {
     const { error: emailError } = await resend.emails.send({
       from: senderFrom(profile?.company_name),
       to: document.client_email,
+      cc: await ownerCopyAddress(user.id, profile?.email, document.client_email),
       replyTo: profile?.email || undefined,
       subject: email.subject,
       html: email.html,

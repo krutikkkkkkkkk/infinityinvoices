@@ -32,6 +32,22 @@ export const CHANGE_LABELS: Record<ChangeType, string> = {
 
 export const RELEASES: Release[] = [
   {
+    id: "email-copies-and-reminders",
+    date: "2026-12-21",
+    title: "A copy of every email you send",
+    changes: [
+      {
+        type: "new",
+        text: "You get a copy (Cc) of every email sent to a client: invoices, quotations, payment reminders, automatic reminders and refund notes. It goes to the business email in your Settings, or your login email if that's empty.",
+      },
+      {
+        type: "fixed",
+        text: "Send Reminder on an invoice works even when that client's automatic reminders are off. The switch now only controls the automatic ones.",
+      },
+      { type: "fixed", text: "Turning a client's automatic reminders on or off from the client list no longer shows an error, and confirms the change." },
+    ],
+  },
+  {
     id: "late-fee-and-balance-fixes",
     date: "2026-12-19",
     title: "Late fee and balance fixes",

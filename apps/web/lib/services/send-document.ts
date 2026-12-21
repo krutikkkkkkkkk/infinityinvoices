@@ -8,6 +8,7 @@ import { formatDate, formatMoney, type DocumentWithItems, type TemplateColors, t
 import { renderDocumentPdf } from "@/lib/pdf/render"
 import { getInvoiceBalance } from "@/lib/invoice-balance"
 import { buildDocumentEmail, senderFrom } from "@/lib/email/templates"
+import { ownerCopyAddress } from "@/lib/email/owner-copy"
 
 const EMAIL_REGEX = /^[^\s@<>,;]+@[^\s@<>,;]+\.[^\s@<>,;]+$/
 const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
@@ -120,6 +121,8 @@ export async function sendDocumentEmailForUser(userId: string, input: SendDocume
   const { data, error } = await resend.emails.send({
     from: senderFrom(profile?.company_name),
     to: recipientEmail,
+    // The sender keeps a copy of everything that goes to their client
+    cc: await ownerCopyAddress(userId, profile?.email, recipientEmail),
     replyTo: profile?.email || undefined,
     subject: email.subject,
     html: email.html,

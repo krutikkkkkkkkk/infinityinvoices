@@ -7,6 +7,7 @@ import { renderDocumentPdf } from "@/lib/pdf/render"
 import { getInvoiceBalance } from "@/lib/invoice-balance"
 import { buildReminderEmail, senderFrom } from "@/lib/email/templates"
 import { UserError } from "@/lib/services/errors"
+import { ownerCopyAddress } from "@/lib/email/owner-copy"
 
 /**
  * Sends a payment reminder email (with the invoice PDF attached) for one invoice.
@@ -56,6 +57,7 @@ export async function sendInvoiceReminder(userId: string, documentId: string) {
   const { error: emailError } = await resend.emails.send({
     from: senderFrom(profile?.company_name),
     to: document.client_email,
+    cc: await ownerCopyAddress(userId, profile?.email, document.client_email),
     replyTo: profile?.email || undefined,
     subject: email.subject,
     html: email.html,
