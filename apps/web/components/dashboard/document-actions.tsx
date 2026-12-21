@@ -58,6 +58,8 @@ import { toast } from "sonner"
 import { useSubscription } from "@/hooks/use-subscription"
 import { downloadPdf } from "@/lib/pdf-download"
 import { ShareLinkDialog } from "./share-link-dialog"
+import { EmailPreviewPane } from "./email-preview-pane"
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import type { Document, LineItem } from "@/lib/types"
 import type { TemplateType } from "./template-selector"
 import type { TemplateColors } from "@/lib/generate-document-html"
@@ -86,6 +88,7 @@ interface DocumentActionsProps {
 export function DocumentActions({ document, template = "classic", colors }: DocumentActionsProps) {
   const [showDeleteDialog, setShowDeleteDialog] = useState(false)
   const [showEmailDialog, setShowEmailDialog] = useState(false)
+  const [emailTab, setEmailTab] = useState<"edit" | "preview">("edit")
   const [showShareDialog, setShowShareDialog] = useState(false)
   const [currentStatus, setCurrentStatus] = useState(document.status)
   const [isPending, startTransition] = useTransition()
@@ -121,6 +124,7 @@ export function DocumentActions({ document, template = "classic", colors }: Docu
 
   const handleOpenEmailDialog = () => {
     if (!requirePaidPlan("Sending documents by email")) return
+    setEmailTab("edit")
     setShowEmailDialog(true)
   }
 
@@ -414,13 +418,24 @@ export function DocumentActions({ document, template = "classic", colors }: Docu
       </AlertDialog>
 
       <Dialog open={showEmailDialog} onOpenChange={setShowEmailDialog}>
-        <DialogContent>
+        <DialogContent className="sm:max-w-2xl">
           <DialogHeader>
             <DialogTitle>Send {document.type === "invoice" ? "Invoice" : "Quotation"} via Email</DialogTitle>
             <DialogDescription>
               A short email with {document.number} attached as a PDF, using the currently selected template and colours.
             </DialogDescription>
           </DialogHeader>
+          <Tabs value={emailTab} onValueChange={(value) => setEmailTab(value as "edit" | "preview")} className="py-2">
+            <TabsList className="w-full sm:w-auto">
+              <TabsTrigger value="edit">Edit</TabsTrigger>
+              <TabsTrigger value="preview">Preview</TabsTrigger>
+            </TabsList>
+            <TabsContent value="preview" className="pt-2">
+              {emailTab === "preview" && (
+                <EmailPreviewPane documentId={document.id} recipientEmail={emailData.recipientEmail} message={emailData.message} />
+              )}
+            </TabsContent>
+            <TabsContent value="edit">
           <div className="space-y-4 py-4">
             <div className="space-y-2">
               <Label htmlFor="recipientEmail">Recipient Email *</Label>
@@ -446,6 +461,9 @@ export function DocumentActions({ document, template = "classic", colors }: Docu
                 rows={3}
               />
             </div>
+            <button type="button" className="text-xs text-muted-foreground underline underline-offset-2 hover:text-foreground" onClick={() => setEmailTab("preview")}>
+              See how the email will look
+            </button>
             {emailStatus && (
               <p
                 className={`text-sm ${
@@ -456,6 +474,11 @@ export function DocumentActions({ document, template = "classic", colors }: Docu
               </p>
             )}
           </div>
+            </TabsContent>
+          </Tabs>
+          {emailTab === "preview" && emailStatus && (
+            <p className={`text-sm ${emailStatus.type === "success" ? "text-green-600" : "text-destructive"}`}>{emailStatus.text}</p>
+          )}
           <DialogFooter>
             <Button variant="outline" onClick={() => setShowEmailDialog(false)}>
               Cancel

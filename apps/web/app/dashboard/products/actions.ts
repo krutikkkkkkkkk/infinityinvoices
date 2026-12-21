@@ -5,7 +5,7 @@ import { requireUser } from "@/lib/auth/server"
 import { saveProductForUser, type ProductInput } from "@/lib/services/products"
 import type { Product } from "@/lib/types"
 
-export type { ProductInput }
+// No type re-exports here: see the note in app/dashboard/clients/actions.ts.
 
 export async function listProducts(): Promise<Product[]> {
   const user = await requireUser()

@@ -44,7 +44,14 @@ export const RELEASES: Release[] = [
         type: "fixed",
         text: "Send Reminder on an invoice works even when that client's automatic reminders are off. The switch now only controls the automatic ones.",
       },
-      { type: "fixed", text: "Turning a client's automatic reminders on or off from the client list no longer shows an error, and confirms the change." },
+      {
+        type: "new",
+        text: "Preview an invoice or quotation email before you send it: see the subject, who it goes to and copies, and the message exactly as your client will get it.",
+      },
+      {
+        type: "fixed",
+        text: "Deleting a client, editing one or switching their automatic reminders on or off works again, instead of showing \"Something went wrong\". Saving products is fixed too.",
+      },
     ],
   },
   {

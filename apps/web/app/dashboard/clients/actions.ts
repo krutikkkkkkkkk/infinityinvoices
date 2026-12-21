@@ -12,7 +12,9 @@ import {
   type ClientInput,
 } from "@/lib/services/clients"
 
-export type { ClientInput }
+// Don't re-export types from this file (`export type { ClientInput }`): in a "use server" module the
+// production build turns every export into a runtime reference, and a type-only one crashes the
+// module (ReferenceError), taking every action here down with it. Import types from lib/services.
 
 type Result = { error?: string }
 

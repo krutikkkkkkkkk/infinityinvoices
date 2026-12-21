@@ -4,7 +4,7 @@ import { Resend } from "resend"
 import { and, asc, db, documents, eq, lineItems, profiles, subscriptions } from "@infinity/db"
 import { consumeUsage } from "@/lib/usage"
 import { hasPaidPlan } from "@/lib/plans"
-import { formatDate, formatMoney, type DocumentWithItems, type TemplateColors, type TemplateType } from "@/lib/generate-document-html"
+import { documentFileName, formatDate, formatMoney, type DocumentWithItems, type TemplateColors, type TemplateType } from "@/lib/generate-document-html"
 import { renderDocumentPdf } from "@/lib/pdf/render"
 import { getInvoiceBalance } from "@/lib/invoice-balance"
 import { buildDocumentEmail, senderFrom } from "@/lib/email/templates"
@@ -100,22 +100,7 @@ export async function sendDocumentEmailForUser(userId: string, input: SendDocume
     }
   }
 
-  const isQuote = document.type === "quotation"
-  // Invoices are billed for what is still owed after payments and credit notes
-  const amount = isQuote ? Number(document.grand_total) : getInvoiceBalance(document).remaining
-  const dateValue = isQuote ? document.valid_until || document.due_date : document.due_date
-  const companyName = profile?.company_name?.trim() || "Your Company"
-
-  const email = buildDocumentEmail({
-    kind: isQuote ? "quotation" : "invoice",
-    number: document.number || "DRAFT",
-    amount: formatMoney(amount, document.currency),
-    dateLine: dateValue ? formatDate(dateValue, "long") : null,
-    message,
-    clientName: document.client_name,
-    hasAttachment: true,
-    sender: { companyName, email: profile?.email, phone: profile?.phone },
-  })
+  const email = composeDocumentEmail(document, profile, message)
 
   const resend = new Resend(process.env.RESEND_API_KEY)
   const { data, error } = await resend.emails.send({
@@ -141,4 +126,79 @@ export async function sendDocumentEmailForUser(userId: string, input: SendDocume
   }
 
   return { ok: true, messageId: data?.id, recipient: recipientEmail, number: document.number }
+}
+
+type ComposableDocument = Parameters<typeof getInvoiceBalance>[0] & {
+  type: "invoice" | "quotation"
+  number: string | null
+  currency: string
+  due_date: string | null
+  valid_until: string | null
+  client_name: string | null
+}
+type ComposableProfile = { company_name?: string | null; email?: string | null; phone?: string | null } | null | undefined
+
+/** The email a client gets for a document. Shared by sending and the preview, so they always match. */
+function composeDocumentEmail(document: ComposableDocument, profile: ComposableProfile, message: string) {
+  const isQuote = document.type === "quotation"
+  // Invoices are billed for what is still owed after payments and credit notes
+  const amount = isQuote ? Number(document.grand_total) : getInvoiceBalance(document).remaining
+  const dateValue = isQuote ? document.valid_until || document.due_date : document.due_date
+  const companyName = profile?.company_name?.trim() || "Your Company"
+
+  return buildDocumentEmail({
+    kind: isQuote ? "quotation" : "invoice",
+    number: document.number || "DRAFT",
+    amount: formatMoney(amount, document.currency),
+    dateLine: dateValue ? formatDate(dateValue, "long") : null,
+    message,
+    clientName: document.client_name,
+    hasAttachment: true,
+    sender: { companyName, email: profile?.email, phone: profile?.phone },
+  })
+}
+
+export type DocumentEmailPreview =
+  | {
+      ok: true
+      from: string
+      to: string
+      cc: string | null
+      replyTo: string | null
+      subject: string
+      html: string
+      attachment: string
+    }
+  | { ok: false; error: string }
+
+/**
+ * What /api/send-invoice would send, without sending it: no plan check, no usage counted and no PDF
+ * rendered. Scoped to `userId` like the send itself.
+ */
+export async function previewDocumentEmailForUser(
+  userId: string,
+  input: { documentId: string; recipientEmail: string; message?: string }
+): Promise<DocumentEmailPreview> {
+  if (!UUID_REGEX.test(input.documentId)) return { ok: false, error: "Document not found" }
+  const recipient = (input.recipientEmail ?? "").trim()
+  const message = (input.message ?? "").trim().slice(0, MAX_MESSAGE_LENGTH)
+
+  const [[document], [profile]] = await Promise.all([
+    db.select().from(documents).where(and(eq(documents.id, input.documentId), eq(documents.user_id, userId))).limit(1),
+    db.select().from(profiles).where(eq(profiles.id, userId)).limit(1),
+  ])
+  if (!document) return { ok: false, error: "Document not found" }
+
+  const email = composeDocumentEmail(document, profile, message)
+  const validRecipient = EMAIL_REGEX.test(recipient)
+  return {
+    ok: true,
+    from: senderFrom(profile?.company_name),
+    to: recipient,
+    cc: validRecipient ? ((await ownerCopyAddress(userId, profile?.email, recipient)) ?? null) : null,
+    replyTo: profile?.email || null,
+    subject: email.subject,
+    html: email.html,
+    attachment: documentFileName(document),
+  }
 }
