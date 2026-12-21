@@ -16,7 +16,7 @@ export const maxDuration = 60
 const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
 /**
- * GET /api/documents/pdf?id=<uuid>&template=<classic|minimal|tax|dark|executive|bold>
+ * GET /api/documents/pdf?id=<uuid>&template=<any TemplateType>
  *
  * Query options:
  *  - `primary`, `accent` → hex colour overrides for the template (Pro plans only)

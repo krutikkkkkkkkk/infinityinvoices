@@ -12,7 +12,7 @@ export const LANDING_PLANS = [
     cta: "Start free",
     path: "/auth/sign-up",
     highlighted: false,
-    features: ["5 invoices a month", "5 quotations a month", "Up to 10 clients", "1 invoice preset", "7 of 9 templates, including GST", "PDF download", "Refund notes"],
+    features: ["5 invoices a month", "5 quotations a month", "Up to 10 clients", "1 invoice preset", "7 of 13 templates, including GST", "PDF download", "Refund notes"],
   },
   {
     id: "pro",
@@ -26,7 +26,7 @@ export const LANDING_PLANS = [
     features: [
       "Unlimited invoices & quotations",
       "Unlimited clients",
-      "All 9 templates",
+      "All 13 templates",
       "Your logo & colors",
       "Email sending & reminders",
       "Share invoices via link",

@@ -1,14 +1,14 @@
 import Link from "next/link"
-import { Briefcase, Feather, IndianRupee, LayoutTemplate, MapPin, Moon, Receipt, Split, Square, Zap } from "lucide-react"
+import { Award, Briefcase, Feather, Grid3x3, IndianRupee, LayoutTemplate, MapPin, Moon, PenLine, Receipt, Sparkles, Split, Square, Zap } from "lucide-react"
 import type { ToolPage } from "@/lib/tools"
 
 export const tool: ToolPage = {
   slug: "invoice-templates",
   name: "Free invoice templates",
-  summary: "Nine designs to fill in online. Seven are free.",
+  summary: "Thirteen designs to fill in online. Seven are free.",
   title: "Free Invoice Templates with PDF Download | Infinity Invoices",
   description:
-    "Nine clean invoice templates you fill in online and download as a PDF. Seven are free, including GST layouts with CGST, SGST and IGST. No Word or Excel needed.",
+    "Thirteen clean invoice templates you fill in online and download as a PDF. Seven are free, including GST layouts with CGST, SGST and IGST. No Word or Excel needed.",
   keywords: [
     "free invoice template",
     "invoice templates",
@@ -27,8 +27,8 @@ export const tool: ToolPage = {
   cta: "Use a free template",
   facts: ["7 templates free", "PDF download", "No card to start"],
   features: {
-    heading: "Nine invoice templates, seven of them free",
-    description: "Five standard designs and four GST layouts for India. Every one works for invoices and quotations, and comes out as an A4 PDF.",
+    heading: "Thirteen invoice templates, seven of them free",
+    description: "Nine standard designs and four GST layouts for India. Every one works for invoices and quotations, and comes out as an A4 PDF.",
     items: [
       {
         icon: Square,
@@ -84,6 +84,30 @@ export const tool: ToolPage = {
         tag: "Pro",
         description: "A black header with an amber accent. Hard to miss in an inbox.",
       },
+      {
+        icon: PenLine,
+        title: "Studio",
+        tag: "Pro",
+        description: "Editorial serif type and hairline rules, for studios and consultants who sell on taste.",
+      },
+      {
+        icon: Grid3x3,
+        title: "Ledger",
+        tag: "Pro",
+        description: "Monospace figures in a ruled grid, so every date, amount and reference is easy to find.",
+      },
+      {
+        icon: Sparkles,
+        title: "Aurora",
+        tag: "Pro",
+        description: "A gradient header in your two brand colours with soft, rounded panels below.",
+      },
+      {
+        icon: Award,
+        title: "Monogram",
+        tag: "Pro",
+        description: "A framed page with a centred crest of your initials or logo, for a formal finish.",
+      },
     ],
   },
   steps: {
@@ -130,7 +154,7 @@ export const tool: ToolPage = {
           <li>How to pay: bank details, PayPal or a UPI ID.</li>
         </ul>
         <p>
-          Each of the nine templates has a place for all of these. For what to write in them, read{" "}
+          Each of the thirteen templates has a place for all of these. For what to write in them, read{" "}
           <Link href="/blog/how-to-write-an-invoice">how to write an invoice</Link>.
         </p>
       </>
@@ -139,7 +163,7 @@ export const tool: ToolPage = {
   faqs: [
     {
       q: "Are the invoice templates really free?",
-      a: "Seven of the nine are free: Classic, Minimal, Dark Modern and the four GST layouts. The Free plan covers 5 invoices and 5 quotations a month with PDF download. Executive and Bold are part of Pro, which is $5 a month or $29 once.",
+      a: "Seven of the thirteen are free: Classic, Minimal, Dark Modern and the four GST layouts. The Free plan covers 5 invoices and 5 quotations a month with PDF download. Executive, Bold, Studio, Ledger, Aurora and Monogram are part of Pro, which is $5 a month or $29 once.",
     },
     {
       q: "Can I download the templates as Word or Excel files?",
